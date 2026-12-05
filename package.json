@@ -1,16 +1,1 @@
-{
-  "name": "nexus-ai-desktop",
-  "private": true,
-  "version": "0.5.1",
-  "description": "ZF AI Tauri shell",
-  "scripts": {
-    "tauri": "tauri",
-    "dev": "tauri dev",
-    "build": "tauri build"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "^2.0.0"
-  }
-}
-
-
+ewogICJuYW1lIjogIm5leHVzLWFpLWRlc2t0b3AiLAogICJwcml2YXRlIjogdHJ1ZSwKICAidmVyc2lvbiI6ICIwLjUuMiIsCiAgImRlc2NyaXB0aW9uIjogIlpGIEFJIFRhdXJpIHNoZWxsIiwKICAic2NyaXB0cyI6IHsKICAgICJ0YXVyaSI6ICJ0YXVyaSIsCiAgICAiZGV2IjogInRhdXJpIGRldiIsCiAgICAiYnVpbGQiOiAidGF1cmkgYnVpbGQiCiAgfSwKICAiZGV2RGVwZW5kZW5jaWVzIjogewogICAgIkB0YXVyaS1hcHBzL2NsaSI6ICJeMi4wLjAiCiAgfQp9CgoK
