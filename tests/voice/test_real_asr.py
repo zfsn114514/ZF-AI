@@ -16,12 +16,12 @@ from tests.voice.support import (
     wait_for,
 )
 
-from nexus_ai.services.voice.asr import VoskBackend, WhisperBackend
+from nexus_ai.services.voice.asr import ParaformerBackend, VoskBackend, WhisperBackend
 from nexus_ai.services.voice.audio_utils import read_wav, write_wav
 
 
 def _pick_real_backend():
-    for backend in (VoskBackend(), WhisperBackend()):
+    for backend in (ParaformerBackend(), VoskBackend(), WhisperBackend()):
         ok, _reason = backend.is_available()
         if ok:
             return backend

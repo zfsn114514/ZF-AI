@@ -147,6 +147,7 @@ class RealtimeVoiceSession:
         callbacks: RealtimeCallbacks | None = None,
         history: list | None = None,
         tts_options: dict | None = None,
+        mode: str = "s2s",
     ) -> None:
         self._voice = voice
         self._chat = chat
@@ -154,6 +155,9 @@ class RealtimeVoiceSession:
         self._cb = callbacks or RealtimeCallbacks()
         self._history: list = list(history or [])
         self._tts_options = dict(tts_options or {})
+        self._mode = mode if mode in ("s2s", "turn") else "s2s"
+        #: s2s 持续聆听；turn 一句一答，回复播放完再重新开麦
+        self._listen_continuous = self._mode == "s2s"
 
         self._lock = threading.RLock()
         self._state = RealtimeState.IDLE
@@ -200,7 +204,7 @@ class RealtimeVoiceSession:
                     self._on_partial,
                     self._on_final,
                     self._on_error,
-                    continuous=True,
+                    continuous=self._listen_continuous,
                     on_level=self._on_level,
                 )
             except TypeError:
@@ -209,7 +213,7 @@ class RealtimeVoiceSession:
                     self._on_partial,
                     self._on_final,
                     self._on_error,
-                    continuous=True,
+                    continuous=self._listen_continuous,
                 )
         except Exception as exc:  # noqa: BLE001 - 设备初始化失败需转为界面错误
             self._fail_start(f"启动语音识别失败：{exc}")
@@ -249,6 +253,55 @@ class RealtimeVoiceSession:
             except Exception:  # noqa: BLE001
                 pass
         self._emit_error(message)
+
+    def _restart_listening(self) -> None:
+        """轮流对话：上一轮回复播完后重新开麦。
+
+        只允许 turn 模式、会话仍在运行、且没有排队/正在播放的语音时调用，
+        避免和 barge-in / stop 竞态时重复开麦。
+        """
+        with self._lock:
+            if (
+                not self._running
+                or self._listen_continuous
+                or self._speaking
+                or self._speech_queue
+            ):
+                return
+        listen = getattr(self._voice, "start_listening", None)
+        if not callable(listen):
+            self._emit_error("语音服务不可用")
+            return
+        try:
+            try:
+                listen_id = listen(
+                    self._on_partial,
+                    self._on_final,
+                    self._on_error,
+                    continuous=False,
+                    on_level=self._on_level,
+                )
+            except TypeError:
+                listen_id = listen(
+                    self._on_partial,
+                    self._on_final,
+                    self._on_error,
+                    continuous=False,
+                )
+        except Exception as exc:  # noqa: BLE001
+            self._emit_error(f"重新开始聆听失败：{exc}")
+            return
+        if not listen_id:
+            self._emit_error("重新开始聆听失败，请检查麦克风")
+            return
+        ok = isinstance(listen_id, str) and (
+            (len(listen_id) == 8 and all(c in "0123456789abcdefABCDEF" for c in listen_id))
+            or listen_id.startswith("listen-")
+        )
+        if not ok:
+            self._emit_error(str(listen_id))
+            return
+        self._set_state(RealtimeState.LISTENING)
 
     def _on_level(self, level: float) -> None:
         """麦克风电平（0..1）——转发给界面上的语音球。"""
@@ -492,6 +545,8 @@ class RealtimeVoiceSession:
         with self._lock:
             if self._is_current_reply(token) and not self._speaking:
                 self._set_state(RealtimeState.LISTENING)
+        if not self._speech_queue:
+            self._restart_listening()
 
     # ------------------------------------------------------------------
     # 朗读与打断
@@ -548,6 +603,9 @@ class RealtimeVoiceSession:
         if has_more:
             self._pump_speech()
             return
+        if reply.finished:
+            # turn 模式：这一轮彻底说完，重新开麦听下一句；s2s 模式是空操作。
+            self._restart_listening()
         self._set_state(RealtimeState.LISTENING if reply.finished else RealtimeState.THINKING)
 
     def _on_speech_error(self, token: int, message: str) -> None:

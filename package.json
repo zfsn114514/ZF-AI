@@ -1,7 +1,7 @@
 {
   "name": "nexus-ai-desktop",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "ZF AI Tauri shell",
   "scripts": {
     "tauri": "tauri",
@@ -12,6 +12,7 @@
     "@tauri-apps/cli": "^2.0.0"
   }
 }
+
 
 
 

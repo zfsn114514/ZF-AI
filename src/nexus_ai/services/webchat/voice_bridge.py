@@ -39,6 +39,7 @@ class VoiceBridge:
         self._history: list = []
         self._running = False
         self._state = RealtimeState.IDLE
+        self._mode = "s2s"
         self._partial = ""
         self._level = 0.0
         self._error = ""
@@ -60,6 +61,7 @@ class VoiceBridge:
                 "state": state or RealtimeState.IDLE,
                 "character_id": self._character_id,
                 "character_name": self._character_name,
+                "mode": self._mode,
                 "partial": self._partial,
                 "level": round(max(0.0, min(1.0, self._level)), 3),
                 "error": self._error,
@@ -99,6 +101,9 @@ class VoiceBridge:
                 history = []
 
         name = str(getattr(character, "name", "") or "角色")
+        mode = str(self._setting("voice.mode", "s2s") or "s2s").strip().lower()
+        if mode not in ("s2s", "turn"):
+            mode = "s2s"
         session = RealtimeVoiceSession(
             voice,
             chat,
@@ -106,11 +111,13 @@ class VoiceBridge:
             callbacks=self._callbacks(),
             history=history,
             tts_options=self._tts_options(character),
+            mode=mode,
         )
         with self._lock:
             self._session = session
             self._character_id = cid
             self._character_name = name
+            self._mode = mode
             self._history = history
             self._lines = []
             self._partial = ""
@@ -202,27 +209,26 @@ class VoiceBridge:
             self._running = False
         return self.status()
 
-    def _tts_options(self, character: Any) -> dict[str, Any]:
+    def _setting(self, key: str, default: Any) -> Any:
         settings = getattr(self._services, "settings", None)
+        if settings is None:
+            return default
+        try:
+            value = settings.get(key, default)
+        except Exception:  # noqa: BLE001
+            return default
+        return default if value is None else value
 
-        def _global(key: str, default: Any) -> Any:
-            if settings is None:
-                return default
-            try:
-                value = settings.get(key, default)
-            except Exception:  # noqa: BLE001
-                return default
-            return default if value is None else value
-
+    def _tts_options(self, character: Any) -> dict[str, Any]:
         voice_name = str(getattr(character, "voice_name", "") or "") or str(
-            _global("voice.tts_voice", "")
+            self._setting("voice.tts_voice", "")
         )
         rate = getattr(character, "voice_rate", None)
         volume = getattr(character, "voice_volume", None)
         if rate is None:
-            rate = _global("voice.tts_rate", 0)
+            rate = self._setting("voice.tts_rate", 0)
         if volume is None:
-            volume = _global("voice.tts_volume", 80)
+            volume = self._setting("voice.tts_volume", 80)
         return {
             "voice": voice_name,
             "rate": int(rate or 0),

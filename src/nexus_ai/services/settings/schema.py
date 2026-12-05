@@ -53,6 +53,8 @@ class SettingField:
     description: str
     label: str = ""
     choices: tuple[Any, ...] | None = None
+    #: 选项值的展示文案：``(值, 中文标签)``；未提供时 UI 直接显示值。
+    choice_labels: tuple[tuple[Any, str], ...] | None = None
     minimum: float | None = None
     maximum: float | None = None
     pattern: str | None = None
@@ -219,6 +221,39 @@ SCHEMA: dict[str, SettingField] = {
             requires_restart=False,
         ),
         # ---- 语音 ----
+        SettingField(
+            key="voice.mode",
+            type=str,
+            default="s2s",
+            label="语音模式",
+            description=(
+                "s2s=Speech to Speech，连续通话，边说边答，可随时插话；"
+                "turn=轮流对话，说完一句自动停下，回复完再继续听"
+            ),
+            choices=("s2s", "turn"),
+            choice_labels=(
+                ("s2s", "Speech to Speech（连续通话，可插话）"),
+                ("turn", "轮流对话（一句一答，回复后再听）"),
+            ),
+            requires_restart=False,
+        ),
+        SettingField(
+            key="voice.asr_backend",
+            type=str,
+            default="paraformer",
+            label="语音识别模型",
+            description=(
+                "paraformer=Streaming Paraformer Bilingual，中英双语、流式最快（推荐）；"
+                "vosk=体积小、启动快；whisper=准确率优先但 CPU 较慢"
+            ),
+            choices=("paraformer", "vosk", "whisper"),
+            choice_labels=(
+                ("paraformer", "Streaming Paraformer Bilingual（推荐）"),
+                ("vosk", "Vosk 小模型（体积小）"),
+                ("whisper", "Faster Whisper（准确率优先）"),
+            ),
+            requires_restart=False,
+        ),
         SettingField(
             key="voice.enabled",
             type=bool,
@@ -761,6 +796,7 @@ def describe() -> list[dict[str, Any]]:
             "label": f.label or f.key,
             "description": f.description,
             "choices": list(f.choices) if f.choices else None,
+            "choice_labels": dict(f.choice_labels) if f.choice_labels else None,
             "minimum": f.minimum,
             "maximum": f.maximum,
             "pattern": f.pattern,

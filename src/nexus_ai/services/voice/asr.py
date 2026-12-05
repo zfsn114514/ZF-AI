@@ -1,8 +1,10 @@
 """识别后端抽象。
 
+* ``ParaformerBackend``：sherpa-onnx 的 Streaming Paraformer Bilingual（中英双语，
+  流式 partial 最快，默认首选）。
 * ``WhisperBackend``：faster-whisper（CTranslate2），模型 small，zh/en 自动。
 * ``VoskBackend``：轻量离线备选，需要本地模型目录。
-* 两者全部 **懒加载**：依赖缺失绝不影响模块 import；
+* 全部 **懒加载**：依赖缺失绝不影响模块 import；
   ``is_available()`` 返回 ``(bool, 原因)``，原因中包含安装/下载指引。
 * 任何后端异常都转换为空文本/错误说明，**绝不抛异常给 UI**。
 """
@@ -19,6 +21,12 @@ from .audio_utils import to_int16_bytes
 
 WHISPER_MODEL = "small"
 VOSK_MODEL_URL = "https://alphacephei.com/vosk/models"
+PARAFORMER_MODEL_DIR = "sherpa-onnx-streaming-paraformer-bilingual-zh-en"
+PARAFORMER_MODEL_URL = (
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    f"{PARAFORMER_MODEL_DIR}.tar.bz2"
+)
+PARAFORMER_MODEL_FILES = ("tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx")
 
 #: 显式指定模型目录的环境变量（便携部署 / 特殊路径）
 ENV_MODEL_DIR = "NEXUS_ASR_MODEL_DIR"
@@ -55,8 +63,11 @@ def model_hint() -> str:
     """模型缺失时给用户的可操作指引（去哪下载、放哪个目录）。"""
     target = asr_model_dir()
     return (
-        "未找到语音识别模型。请把 Vosk 中文模型从 "
-        f"{VOSK_MODEL_URL} 下载并解压到 {target}，"
+        "未找到语音识别模型。推荐 Streaming Paraformer Bilingual（中英双语、流式识别）："
+        f"下载 {PARAFORMER_MODEL_URL} 并解压到 {target}；"
+        "同时执行 pip install sherpa-onnx。"
+        "也可以改用 Vosk 中文模型（"
+        f"{VOSK_MODEL_URL}），"
         f"或执行 pip install faster-whisper 由程序自动下载到 {target / 'whisper'}。"
     )
 
@@ -115,6 +126,159 @@ class ASRBackend(Protocol):
     def partial(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
         """增量识别（正在说话时的中间结果）。默认退化为整段识别。"""
         ...
+
+
+class ParaformerBackend:
+    """sherpa-onnx Streaming Paraformer Bilingual（中英双语，流式）。
+
+    与 Vosk 一样，一句话内复用同一个 ``OnlineStream``，只把新增音频喂进去；
+    句末 ``input_finished()`` 后取最终结果。模型文件约 237 MB（int8）。
+    """
+
+    name = "streaming-paraformer"
+
+    def __init__(self, model_path: str | Path | None = None, num_threads: int = 2) -> None:
+        self._model_path = Path(model_path) if model_path else None
+        self._num_threads = max(1, int(num_threads))
+        self._recognizer: object | None = None
+        self._stream: object | None = None
+        self._fed_samples = 0
+        self._stream_rate = 16000
+        self._load_failed = False
+
+    def _resolve_model_path(self) -> Path | None:
+        candidates: list[Path] = []
+        if self._model_path is not None:
+            candidates.append(self._model_path)
+        for root in asr_model_dirs():
+            candidates.append(root / PARAFORMER_MODEL_DIR)
+            try:
+                candidates.extend(sorted(root.glob("sherpa-onnx-streaming-paraformer*")))
+            except Exception:  # noqa: BLE001 - 目录不可读就当没有
+                continue
+        for path in candidates:
+            if not path.is_dir():
+                continue
+            if all((path / name).is_file() for name in PARAFORMER_MODEL_FILES):
+                return path
+            if (
+                (path / "tokens.txt").is_file()
+                and (path / "encoder.onnx").is_file()
+                and (path / "decoder.onnx").is_file()
+            ):
+                return path
+        return None
+
+    def is_available(self) -> tuple[bool, str]:
+        try:
+            import sherpa_onnx  # noqa: F401, PLC0415
+        except Exception as exc:
+            return (
+                False,
+                "ASR 后端 sherpa-onnx 未安装。请执行: pip install sherpa-onnx。原因: "
+                + str(exc),
+            )
+        if self._resolve_model_path() is None:
+            return (False, model_hint())
+        if self._load_failed:
+            return (False, "Streaming Paraformer 模型加载失败，请检查模型文件是否完整")
+        return (True, "")
+
+    def _ensure_recognizer(self) -> object | None:
+        if self._recognizer is not None or self._load_failed:
+            return self._recognizer
+        path = self._resolve_model_path()
+        if path is None:
+            return None
+        try:
+            from sherpa_onnx import OnlineRecognizer  # noqa: PLC0415
+
+            if (path / "encoder.int8.onnx").is_file():
+                encoder = path / "encoder.int8.onnx"
+                decoder = path / "decoder.int8.onnx"
+            else:
+                encoder = path / "encoder.onnx"
+                decoder = path / "decoder.onnx"
+            self._recognizer = OnlineRecognizer.from_paraformer(
+                tokens=str(path / "tokens.txt"),
+                encoder=str(encoder),
+                decoder=str(decoder),
+                num_threads=self._num_threads,
+                sample_rate=16000,
+                feature_dim=80,
+                enable_endpoint_detection=False,
+                decoding_method="greedy_search",
+                provider="cpu",
+            )
+        except Exception:
+            self._load_failed = True
+            self._recognizer = None
+        return self._recognizer
+
+    def reset(self) -> None:
+        """一句话结束/新一句话开始：丢弃旧流状态。"""
+        self._stream = None
+        self._fed_samples = 0
+
+    def _ensure_stream(self, sample_rate: int) -> object | None:
+        recognizer = self._ensure_recognizer()
+        if recognizer is None:
+            return None
+        if self._stream is None or self._stream_rate != sample_rate:
+            try:
+                self._stream = recognizer.create_stream()
+            except Exception:
+                self._stream = None
+                return None
+            self._stream_rate = sample_rate
+            self._fed_samples = 0
+        return self._stream
+
+    def _feed_new(self, pcm: Sequence[float], sample_rate: int) -> object | None:
+        stream = self._ensure_stream(sample_rate)
+        recognizer = self._recognizer
+        if stream is None or recognizer is None:
+            return None
+        length = len(pcm)
+        if length < self._fed_samples:
+            self.reset()
+            stream = self._ensure_stream(sample_rate)
+            recognizer = self._recognizer
+            if stream is None or recognizer is None:
+                return None
+        if length > self._fed_samples:
+            try:
+                stream.accept_waveform(sample_rate, list(pcm[self._fed_samples : length]))
+                while recognizer.is_ready(stream):
+                    recognizer.decode_stream(stream)
+            except Exception:
+                return None
+            self._fed_samples = length
+        return stream
+
+    def partial(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        stream = self._feed_new(pcm, sample_rate)
+        if stream is None or self._recognizer is None:
+            return ""
+        try:
+            return normalize_cjk_spacing(str(self._recognizer.get_result(stream)))
+        except Exception:
+            return ""
+
+    def transcribe_segment(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        stream = self._feed_new(pcm, sample_rate)
+        recognizer = self._recognizer
+        if stream is None or recognizer is None:
+            return ""
+        try:
+            stream.input_finished()
+            while recognizer.is_ready(stream):
+                recognizer.decode_stream(stream)
+            return normalize_cjk_spacing(str(recognizer.get_result(stream)))
+        except Exception:
+            return ""
+        finally:
+            self.reset()
 
 
 class WhisperBackend:
@@ -313,7 +477,8 @@ class VoskBackend:
 def create_default_backend(prefer: str | None = None) -> ASRBackend | None:
     """按优先级探测可用后端；都不可用时返回 ``None``。
 
-    ``prefer``: ``"vosk"`` | ``"whisper"``，默认先 vosk（体积小、流式好）后 whisper。
+    ``prefer``: ``"paraformer"`` | ``"vosk"`` | ``"whisper"``。
+    默认先 Streaming Paraformer（流式快、中英双语），再 Vosk、Whisper。
     """
     backend, _reason = probe_asr(prefer)
     return backend
@@ -324,12 +489,16 @@ def probe_asr(prefer: str | None = None) -> tuple[ASRBackend | None, str]:
 
     原因文本包含**可操作指引**（去哪下载、放哪个目录），可直接展示给用户。
     """
+    prefer = (prefer or "paraformer").strip().lower()
+    paraformer = ParaformerBackend()
+    vosk = VoskBackend()
+    whisper = WhisperBackend()
     if prefer == "whisper":
-        candidates: tuple[ASRBackend, ...] = (WhisperBackend(), VoskBackend())
+        candidates: tuple[ASRBackend, ...] = (whisper, paraformer, vosk)
     elif prefer == "vosk":
-        candidates = (VoskBackend(), WhisperBackend())
+        candidates = (vosk, paraformer, whisper)
     else:
-        candidates = (VoskBackend(), WhisperBackend())
+        candidates = (paraformer, vosk, whisper)
 
     reasons: list[str] = []
     for backend in candidates:
@@ -344,6 +513,7 @@ def probe_asr(prefer: str | None = None) -> tuple[ASRBackend | None, str]:
 __all__ = [
     "ASRBackend",
     "ASRError",
+    "ParaformerBackend",
     "WhisperBackend",
     "VoskBackend",
     "create_default_backend",
@@ -354,5 +524,7 @@ __all__ = [
     "normalize_cjk_spacing",
     "WHISPER_MODEL",
     "VOSK_MODEL_URL",
+    "PARAFORMER_MODEL_DIR",
+    "PARAFORMER_MODEL_URL",
     "ENV_MODEL_DIR",
 ]

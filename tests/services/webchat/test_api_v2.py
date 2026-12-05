@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from nexus_ai.core.models import JournalEntry, Memory
+from nexus_ai.core.models import ConnectionTestResult, JournalEntry, Memory, ProviderConfig
 from nexus_ai.services.webchat.api_v2 import ApiV2, _persona_text
 
 
@@ -145,18 +145,53 @@ class _Settings:
 
 
 class _Providers:
-    def list_providers(self):
-        return [
-            SimpleNamespace(
+    def __init__(self) -> None:
+        self.items = {
+            "p1": ProviderConfig(
                 id="p1",
                 name="Ollama",
                 provider_type="ollama",
                 base_url="http://127.0.0.1:11434/v1",
                 model_id="qwen",
                 enabled=True,
-                api_key="",
+            )
+        }
+
+    def list_providers(self):
+        return list(self.items.values())
+
+    def save_provider(self, config):
+        if not config.id:
+            config.id = "p-new"
+        self.items[config.id] = config
+        return config
+
+    def fetch_models(self, config, *, timeout: float = 8.0):
+        if "bad" in (config.base_url or ""):
+            raise ValueError("连接失败")
+        return ["fake-mini", "qwen2.5:3b"]
+
+    def test_connection(self, config, on_result):
+        on_result(
+            ConnectionTestResult(
+                ok=True, message="连接成功", latency_ms=12.5, model_list=["fake-mini"]
+            )
+        )
+        return "test-1"
+
+    def detect_local_servers(self, *, timeout: float = 2.0):
+        return [
+            SimpleNamespace(
+                name="Ollama",
+                provider_type="ollama",
+                base_url="http://127.0.0.1:11434/v1",
+                models=("qwen2.5:3b",),
+                requires_api_key=False,
             )
         ]
+
+    def delete_provider(self, provider_id):
+        return self.items.pop(provider_id, None) is not None
 
 
 class _Services:
@@ -332,6 +367,92 @@ def test_providers_masked_key():
     provider = handler.payload["providers"][0]
     assert provider["name"] == "Ollama"
     assert provider["has_key"] is False
+
+
+def test_provider_save_normalizes_url_and_keeps_key_when_blank():
+    _, handler = _call(
+        "POST",
+        "/api/v2/providers",
+        body={
+            "name": "云端",
+            "type": "openai_compatible",
+            "base_url": "https://api.example.com/v1/",
+            "api_key": "sk-1",
+            "model_id": "gpt-4o-mini",
+            "enabled": True,
+        },
+    )
+    saved = handler.payload["provider"]
+    assert saved["id"]
+    assert saved["base_url"] == "https://api.example.com/v1"
+    assert saved["has_key"] is True
+
+    # 编辑时不传 api_key：必须保留原密钥，不能被清空
+    _, handler = _call(
+        "POST",
+        "/api/v2/providers",
+        body={
+            "id": saved["id"],
+            "name": "云端（改名）",
+            "base_url": "https://api.example.com/v1",
+            "model_id": "gpt-4o",
+            "enabled": False,
+        },
+        handler=handler,
+    )
+    stored = handler.app._services.providers.items[saved["id"]]
+    assert stored.api_key == "sk-1"
+    assert stored.name == "云端（改名）"
+    assert handler.payload["provider"]["enabled"] is False
+
+
+def test_provider_save_requires_base_url():
+    _, handler = _call("POST", "/api/v2/providers", body={"name": "空的"})
+    assert handler.payload["ok"] is False
+    assert "接口地址" in handler.payload["error"]
+
+
+def test_provider_scan_returns_models_and_suggestion():
+    _, handler = _call(
+        "POST",
+        "/api/v2/providers/scan",
+        body={"base_url": "http://127.0.0.1:11434/v1"},
+    )
+    assert handler.payload["models"] == ["fake-mini", "qwen2.5:3b"]
+    assert handler.payload["suggested"] == "fake-mini"
+    assert handler.payload["count"] == 2
+
+
+def test_provider_scan_failure_is_readable():
+    _, handler = _call(
+        "POST", "/api/v2/providers/scan", body={"base_url": "http://bad/v1"}
+    )
+    assert handler.status == 400
+    assert handler.payload["ok"] is False
+    assert "扫描失败" in handler.payload["error"]
+
+
+def test_provider_test_and_detect_routes():
+    _, handler = _call(
+        "POST", "/api/v2/providers/test", body={"base_url": "http://127.0.0.1:11434/v1"}
+    )
+    assert handler.payload["test"]["ok"] is True
+    assert handler.payload["test"]["latency_ms"] == 12.5
+    assert handler.payload["test"]["models"] == ["fake-mini"]
+
+    _, handler = _call("POST", "/api/v2/providers/detect", body={})
+    server = handler.payload["servers"][0]
+    assert server["name"] == "Ollama"
+    assert server["base_url"].endswith("/v1")
+    assert server["models"] == ["qwen2.5:3b"]
+
+
+def test_provider_delete_route():
+    _, handler = _call("DELETE", "/api/v2/providers/p1")
+    assert handler.payload["deleted"] == "p1"
+
+    _, handler = _call("DELETE", "/api/v2/providers/p1", handler=handler)
+    assert handler.status == 404
 
 
 def test_unknown_route_is_not_handled():

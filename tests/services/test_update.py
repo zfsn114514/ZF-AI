@@ -87,3 +87,52 @@ def test_open_rejects_non_github_url():
         update.open_external_url("https://example.com/setup.exe")
     with pytest.raises(ValueError):
         update.open_external_url("file:///C:/setup.exe")
+
+
+class _HtmlResponse(_Response):
+    """发布页兜底走的是带 geturl() 的响应。"""
+
+    def __init__(self, body: bytes, final_url: str) -> None:
+        super().__init__(body)
+        self._final_url = final_url
+
+    def geturl(self) -> str:
+        return self._final_url
+
+
+def test_api_rate_limit_falls_back_to_release_page(monkeypatch):
+    import urllib.error
+
+    calls: list[str] = []
+
+    def fake_urlopen(request, timeout=0):
+        calls.append(request.full_url)
+        if "api.github.com" in request.full_url:
+            raise urllib.error.HTTPError(request.full_url, 403, "rate limit exceeded", {}, None)
+        return _HtmlResponse(
+            b"<html></html>",
+            "https://github.com/o/r/releases/tag/v0.7.0",
+        )
+
+    monkeypatch.setattr(update.urllib.request, "urlopen", fake_urlopen)
+    result = update.check_for_update("0.5.0", repo="o/r", timeout=3)
+
+    assert calls[1] == "https://github.com/o/r/releases/latest"
+    assert result["latest"] == "0.7.0"
+    assert result["has_update"] is True
+    assert result["source"] == "releases_page"
+    assert result["error"] == ""
+    assert result["download_url"] == "https://github.com/o/r/releases/tag/v0.7.0"
+
+
+def test_rate_limit_without_release_page_still_explains(monkeypatch):
+    import urllib.error
+
+    def fake_urlopen(request, timeout=0):
+        raise urllib.error.HTTPError(request.full_url, 403, "rate limit exceeded", {}, None)
+
+    monkeypatch.setattr(update.urllib.request, "urlopen", fake_urlopen)
+    result = update.check_for_update("0.5.0", repo="o/r")
+    assert result["has_update"] is False
+    assert "限流" in result["error"]
+    assert "发布页也没取到" in result["error"]

@@ -297,6 +297,9 @@ class VoiceServiceImpl:
     ) -> None:
         self._backend = backend
         self._prefer = prefer_backend
+        #: 注入固定后端（测试替身）时永远用它，不随设置热切换
+        self._asr_pinned = backend is not None
+        self._backend_prefer = prefer_backend
         self._recorder_factory = recorder_factory or (
             lambda: MicrophoneRecorder(recorder_config or RecorderConfig())
         )
@@ -575,6 +578,18 @@ class VoiceServiceImpl:
         """
         self._settings = settings
         self.refresh_tts()
+        self.refresh_asr()
+
+    def refresh_asr(self) -> None:
+        """丢弃缓存的识别后端，下次聆听按最新设置重新选择。
+
+        设置页切换「Streaming Paraformer / Vosk / Whisper」后调用；
+        正在进行的会话不受影响，下一次开始语音对话生效。
+        """
+        if self._asr_pinned:
+            return  # 测试注入的固定后端不参与热切换
+        self._backend = None
+        self._backend_prefer = None
 
     def refresh_tts(self) -> None:
         """丢弃已构造的 TTS 后端，下次朗读按最新设置重建。
@@ -760,10 +775,21 @@ class VoiceServiceImpl:
             self._pipeline = None
 
     def _ensure_backend(self) -> tuple[ASRBackend | None, str]:
-        if self._backend is None:
-            self._backend, reason = probe_asr(prefer=self._prefer)
-            return self._backend, reason
-        return self._backend, ""
+        if self._asr_pinned:
+            return self._backend, ""
+        prefer = self._prefer
+        if self._settings is not None:
+            try:
+                value = self._settings.get("voice.asr_backend", "")
+                if isinstance(value, str) and value.strip():
+                    prefer = value.strip().lower()
+            except Exception:  # noqa: BLE001 - 设置读取失败不影响默认探测
+                pass
+        if self._backend is not None and self._backend_prefer == prefer:
+            return self._backend, ""
+        self._backend, reason = probe_asr(prefer=prefer)
+        self._backend_prefer = prefer
+        return self._backend, reason
 
     def _ensure_tts(self) -> TTSBackend | None:
         """按设置构造 TTS 后端（未接设置时退回本机引擎探测）。

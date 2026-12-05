@@ -68,17 +68,20 @@ class _Characters:
 
 
 class _Settings:
+    def __init__(self, values: dict | None = None) -> None:
+        self.values = values or {}
+
     def get(self, key, default=None):
-        return default
+        return self.values.get(key, default)
 
 
-def _bridge(voice=None):
+def _bridge(voice=None, settings=None):
     return VoiceBridge(
         SimpleNamespace(
             characters=_Characters(),
             chat=_Chat(),
             voice=voice or _Voice(),
-            settings=_Settings(),
+            settings=settings or _Settings(),
         )
     )
 
@@ -117,3 +120,10 @@ def test_start_reports_device_error():
     status = _bridge(_Voice(fail="没有可用的麦克风")).start("c1")
     assert status["running"] is False
     assert "麦克风" in status["error"]
+
+
+def test_status_exposes_speech_mode():
+    bridge = _bridge(settings=_Settings({"voice.mode": "turn"}))
+    status = bridge.start("c1")
+    assert status["mode"] == "turn"
+    assert bridge.status()["mode"] == "turn"

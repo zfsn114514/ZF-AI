@@ -1,3 +1,42 @@
+# ZF AI v0.5.3（2026-12-06 · Speech to Speech + Streaming Paraformer）
+
+> 语音页支持可切换的 Speech to Speech 对话模式，默认识别模型换成
+> **Streaming Paraformer Bilingual**（中英双语、流式）。
+
+- 设置 →「语音」新增：
+  - **语音模式**：`s2s` Speech to Speech（连续通话，可随时插话）/
+    `turn` 轮流对话（一句一答，回复播完自动重新开麦）；
+  - **语音识别模型**：`paraformer`（默认）/ `vosk` / `whisper`，改完下一次开始语音生效。
+- 新增 `ParaformerBackend`（`services/voice/asr.py`）：sherpa-onnx
+  `OnlineRecognizer.from_paraformer`，一句话复用同一个 `OnlineStream`，
+  只喂新增音频；3.3 秒中文实测约 0.66 秒，中英混说可用。
+- 语音桥（`services/webchat/voice_bridge.py`）把 `voice.mode` 传给
+  `RealtimeVoiceSession`；`turn` 模式在该轮朗读完成后自动重新开麦，用户结束会话则不再重开。
+- `VoiceServiceImpl` 每次开始聆听按 `voice.asr_backend` 重新选择后端，
+  设置页保存后立即清缓存，不需要重启。
+- 设置 Schema 的选项支持 `choice_labels`，下拉框显示中文说明而不是 `s2s` / `paraformer` 这类内部值。
+- 打包：sidecar 带入 `sherpa-onnx` 的 `_sherpa_onnx.pyd` 与 `onnxruntime.dll`；
+  模型仍放用户目录，不打进安装包。
+
+# ZF AI v0.5.2 补充（2026-12-06 · 设置页直接管理模型服务）
+
+> 之前只有经典界面（PySide6）能新增/编辑模型服务，Tauri 新界面只能读。
+> 现在**设置 →「模型服务」**就是完整的 Provider 管理中心。
+
+- 设置导航新增「模型服务」面板（`assets/app/js/views/settings.js`）：
+  - 列出全部配置：名称、类型、接口地址、默认模型、启用状态、"已存 Key"标记；
+  - 开关直接启用/停用；铅笔编辑；垃圾桶删除（带确认）；
+  - 右上「新建」打开表单：名称 / 类型 / 地址 / API Key / 默认模型，支持
+    「检测本机」（自动填 Ollama、LM Studio 与其它回环端口）、「扫描模型」（真实请求 `/models`）、
+    「测试连接」（真实探活并显示延迟与模型数）。
+- 后端接口补齐（`services/webchat/api_v2.py`）：`POST /api/v2/providers`（保存）、
+  `DELETE /api/v2/providers/{id}`、`POST /api/v2/providers/{scan,test,detect}`。
+  - 编辑时 API Key 留空 = **保留原密钥**，不会把已存的 Key 清掉；
+  - 删除当前生效的配置会自动回退到下一个启用的配置，没有可用的则转 `disconnected`。
+- 设置分组标签由 `Provider` 改为「模型服务」（`SETTING_GROUPS`），经典界面同步生效。
+- 测试：`tests/services/webchat/test_api_v2.py` 覆盖保存/扫描/测试/探测/删除与密钥保留；
+  `tests/services/providers/test_service.py` 覆盖删除后的状态回退。
+
 # ZF AI v0.5.0 发布说明（2026-12-05 · 改名 ZF AI + 侧边栏重做 + 独立安卓版）
 
 > 状态：软件正式改名 **ZF AI**；左侧导航整体重写并放大，折叠/展开与悬停都有动画；

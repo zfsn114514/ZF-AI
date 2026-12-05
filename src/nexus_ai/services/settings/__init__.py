@@ -93,6 +93,8 @@ SETTING_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "chat.context_summary_chars",
     )),
     ("voice", "语音", (
+        "voice.mode",
+        "voice.asr_backend",
         "voice.enabled",
         "voice.auto_tts",
         "voice.tts_backend",
@@ -105,7 +107,7 @@ SETTING_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "voice.tts_volume",
         "voice.asr_language",
     )),
-    ("providers", "Provider", (
+    ("providers", "模型服务", (
         "providers.default_provider_id",
     )),
     ("memory", "记忆", (

@@ -23,11 +23,22 @@ function headers(extra = {}) {
 }
 
 async function request(method, path, body) {
-  const res = await fetch(path, {
-    method,
-    headers: headers(),
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: headers(),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    // fetch 只在网络层失败时抛错（后端没起 / 端口不对 / 被代理或防火墙拦掉），
+    // 原始信息是英文 "Failed to fetch"，包一层中文说明再往上抛。
+    const err = new Error(
+      `连不上本地后端服务（${(error && error.message) || error}）`,
+    );
+    err.network = true;
+    throw err;
+  }
   const text = await res.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text }; }
@@ -71,6 +82,11 @@ export const api = {
   settings: () => request("GET", "/api/v2/settings"),
   saveSettings: (values) => request("PUT", "/api/v2/settings", { values }),
   providers: () => request("GET", "/api/v2/providers"),
+  saveProvider: (data) => request("POST", "/api/v2/providers", data),
+  deleteProvider: (id) => request("DELETE", `/api/v2/providers/${encodeURIComponent(id)}`),
+  scanModels: (data) => request("POST", "/api/v2/providers/scan", data),
+  testProvider: (data) => request("POST", "/api/v2/providers/test", data),
+  detectLocalServers: () => request("POST", "/api/v2/providers/detect", {}),
   checkUpdate: () => request("GET", "/api/v2/update/check"),
   openUpdate: (url) => request("POST", "/api/v2/update/open", { url }),
   voiceStatus: () => request("GET", "/api/v2/voice/status"),

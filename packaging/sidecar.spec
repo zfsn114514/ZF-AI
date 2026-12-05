@@ -21,7 +21,7 @@ APP_VERSION = _match.group(1) if _match else "0.0.0"
 ICON = Path(SPECPATH) / "nexus.ico"
 
 HTTP_STACK = ["httpx", "httpcore", "anyio", "sniffio", "certifi", "idna", "h11"]
-VOICE_STACK = ["sounddevice", "vosk", "numpy"]
+VOICE_STACK = ["sounddevice", "vosk", "sherpa_onnx", "numpy"]
 
 
 def _voice_binaries() -> list:
@@ -32,6 +32,16 @@ def _voice_binaries() -> list:
     binaries: list = []
     try:
         binaries += collect_dynamic_libs("vosk")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        spec = importlib.util.find_spec("sherpa_onnx")
+        if spec and spec.origin:
+            lib = Path(spec.origin).parent / "lib"
+            if lib.is_dir():
+                for item in lib.iterdir():
+                    if item.suffix.lower() in (".pyd", ".dll"):
+                        binaries.append((str(item), "sherpa_onnx/lib"))
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -61,6 +71,7 @@ a = Analysis(
         | set(collect_submodules("nexus_ai.runtime"))
         | set(collect_submodules("nexus_ai.db"))
         | set(collect_submodules("nexus_ai.core"))
+        | set(collect_submodules("sherpa_onnx"))
         | set(HTTP_STACK)
         | set(VOICE_STACK)
     ),

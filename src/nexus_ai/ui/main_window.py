@@ -219,6 +219,8 @@ class MainWindow(QMainWindow):
             voice_service=services.voice,
             character_service=getattr(services, "characters", None),
             web_server=self.web_server,
+            provider_vm=self.provider_vm,
+            model_router=getattr(services, "router", None),
         )
         self.voice_page = VoicePage()
         self.stack.addWidget(self.chat_page)            # PAGE_CHAT
@@ -611,6 +613,12 @@ class MainWindow(QMainWindow):
     def switch_page(self, page_index: int) -> None:
         if not 0 <= page_index < self.stack.count():
             return
+        if page_index == self.PAGE_SETTINGS:
+            # 角色可能刚增删过，进设置页时重建"角色与模型"列表
+            try:
+                self.settings_page.refresh_role_models()
+            except Exception:  # noqa: BLE001 - 刷新失败不影响页面切换
+                pass
         self._nav_group.button(page_index).setChecked(True)
         if page_index == self.stack.currentIndex():
             return

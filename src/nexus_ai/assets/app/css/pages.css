@@ -541,6 +541,36 @@
 .savebar__note { font-size: 12px; color: var(--muted); }
 .savebar__note.is-dirty { color: var(--peach); }
 
+/* ---- 模型服务（Provider）面板 ---- */
+.provider-list { display: flex; flex-direction: column; margin-top: 2px; }
+.provider-row { gap: 18px; }
+.provider-row__title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.provider-row__desc { word-break: break-all; }
+.provider-row__actions { width: auto; gap: 6px; align-items: center; }
+.provider-row__icon { width: 32px; padding: 0; justify-content: center; }
+.provider-row__icon svg { width: 15px; height: 15px; }
+.provider-empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 22px;
+  text-align: center;
+}
+.provider-form { display: flex; flex-direction: column; gap: 16px; }
+.provider-form__row { display: flex; align-items: center; gap: 8px; }
+.provider-form__row .input { flex: 1; min-width: 0; }
+.provider-form__enabled {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.provider-form__status {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  word-break: break-all;
+}
+.provider-form__footer { justify-content: flex-start; }
+
 /* 关于 */
 .about-hero {
   display: flex;

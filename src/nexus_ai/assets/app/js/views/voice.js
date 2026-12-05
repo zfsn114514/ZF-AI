@@ -102,7 +102,7 @@ export async function renderVoice(root) {
   const metaNode = el("div", { class: "voice-meta" }, [
     el("span", { html: `${icon("mic")}<b>本机麦克风</b>` }),
     el("span", { html: `${icon("pulse")}<b>实时识别</b>` }),
-    el("span", { html: `${icon("sparkle")}<b>语音朗读</b>` }),
+    el("span", { class: "voice-mode", html: `${icon("sparkle")}<b>Speech to Speech</b>` }),
   ]);
   const partialNode = el("div", { class: "voice-stage__partial", text: "" });
   const launchNode = el("div", { class: "voice-stage__launch", text: "" });
@@ -232,6 +232,9 @@ export async function renderVoice(root) {
       ? status.launch_message || "正在启动本地语音模型…"
       : status.launch_message || "";
     launchNode.classList.toggle("is-visible", Boolean(status.launching || status.launch_message));
+
+    const modeNode = metaNode.querySelector(".voice-mode b");
+    if (modeNode) modeNode.textContent = status.mode === "turn" ? "轮流对话" : "Speech to Speech";
 
     const error = status.error || "";
     if (error && error !== lastError) {

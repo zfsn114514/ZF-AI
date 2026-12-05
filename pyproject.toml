@@ -47,6 +47,7 @@ http = [
 # 语音（Agent 06 使用；模型体积大，不进默认依赖）
 voice = [
     "sounddevice>=0.4",
+    "sherpa-onnx>=2.0",
     "faster-whisper>=1.0",
     "vosk>=0.3.45",
     "numpy>=1.26",

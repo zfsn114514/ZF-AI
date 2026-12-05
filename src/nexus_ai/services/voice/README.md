@@ -9,20 +9,19 @@
 
 ## 1. 选型说明
 
-### ASR 引擎：Vosk（首选） + faster-whisper（备选）
+### ASR 引擎：Streaming Paraformer（首选） + Vosk / faster-whisper（备选）
 
-| 维度 | Vosk `small-cn` | faster-whisper `small` |
-| --- | --- | --- |
-| 模型体积 | ~45MB（需手动下载解压） | ~460MB（int8，首次使用自动下载） |
-| 语种 | 单语（中文小模型） | zh/en 自动检测 |
-| 流式 partial | 原生流式 `PartialResult`，体验更好 | 需整段重识别（V0.1 用节流缓解） |
-| 首字延迟预估 | ~100–300ms，实时性最好 | CPU(int8) 首段 ~1–2.5s；partial 间隔受此限制 |
-| 依赖 | pip 可装；模型需手动放置 | CTranslate2（pip 可装，无需系统库） |
-| 模型下载源 | alphacephei.com（国内可达） | huggingface.co（国内常被墙） |
-| 建议 | 默认首选 | 需要中英混合时用 |
+| 维度 | Streaming Paraformer Bilingual | Vosk `small-cn` | faster-whisper `small` |
+| --- | --- | --- | --- |
+| 模型体积 | ~237MB（int8，需手动下载解压） | ~45MB（需手动下载解压） | ~460MB（int8，首次使用自动下载） |
+| 语种 | 中英双语（含部分方言） | 单语（中文小模型） | zh/en 自动检测 |
+| 流式 partial | 原生流式 `OnlineStream` | 原生流式 `PartialResult` | 需整段重识别 |
+| 首字延迟 | 本地实测 3.3s 中文约 0.66s | 约 2–3s（旧实现更慢） | CPU(int8) 首段 ~1–2.5s |
+| 依赖 | `pip install sherpa-onnx` | `pip install vosk` | `pip install faster-whisper` |
 
-`create_default_backend()` 默认先探测 Vosk（轻、流式好），不可用再探测
-faster-whisper；可用 `prefer="whisper"` 调整优先级。
+`create_default_backend()` 默认先探测 Streaming Paraformer，不可用再探测
+Vosk、faster-whisper；设置 `voice.asr_backend` 可在
+`paraformer` / `vosk` / `whisper` 之间切换，下一次开始语音对话生效。
 
 **依赖声明（已同步到项目根 `pyproject.toml` 的 `[project.optional-dependencies].voice`）**：
 
@@ -30,7 +29,8 @@ faster-whisper；可用 `prefer="whisper"` 调整优先级。
 [project.optional-dependencies]
 voice = [
     "sounddevice>=0.4.6",   # 麦克风采集
-    "vosk>=0.3.45",         # 离线识别（首选）
+    "sherpa-onnx>=2.0",     # Streaming Paraformer（首选）
+    "vosk>=0.3.45",         # 离线识别（备选）
     "faster-whisper>=1.0",  # 离线识别（备选）
     "numpy>=1.26",
     "pyttsx3>=2.90",        # TTS 备选（系统 SAPI 引擎已够用）
@@ -54,6 +54,9 @@ voice = [
 
 Vosk 的模型目录名带版本号也没关系（`vosk-model-small-cn-0.22`）——
 代码会自己在模型目录里找任意 `vosk-model*` 子目录。
+Streaming Paraformer 默认找
+`sherpa-onnx-streaming-paraformer-bilingual-zh-en`，也兼容带版本号的
+`sherpa-onnx-streaming-paraformer*` 目录。
 
 ### TTS
 
@@ -115,7 +118,7 @@ Nexus 侧新增了「**本地语音服务启动命令**」设置项（`voice.tts
 音频回调(PortAudio 线程, 只做拷贝入队)
    → queue → 流水线线程(唯一) → EnergyVAD + UtteranceSegmenter
         → 说话中每 ≥0.3s 新音频且 ≥partial_interval → backend.partial → on_partial
-        → 静音 1.2s / 超长 15s → backend.transcribe_segment → on_final
+        → 静音 0.8s / 超长 15s → backend.transcribe_segment → on_final
         → 设备/后端异常 → on_error（后台线程投递）
 ```
 
@@ -135,9 +138,9 @@ Nexus 侧新增了「**本地语音服务启动命令**」设置项（`voice.tts
 | sample_rate / dtype | 16kHz / float32 mono | 契约要求 |
 | frame_ms | 30（480 样本） | 采集帧粒度 |
 | silence_threshold | RMS 0.015 | 能量 VAD 阈值 |
-| silence_duration_s | 1.2 | 静音判段（契约要求） |
+| silence_duration_s | 0.8 | 静音判段（Service 默认） |
 | max_utterance_s | 15 | 超长强制切分 |
-| partial_interval_s（Service） | 0.45 | partial 节奏，落在契约 300–800ms 窗口 |
+| partial_interval_s（Service） | 0.3 | partial 节奏，落在契约 300–800ms 窗口 |
 
 ## 4. 优雅降级矩阵
 
@@ -183,7 +186,7 @@ pytest tests/voice -v
 - `stop_listening` 实测 <10ms（断言 <100ms）
 - 连续 20 次 start/stop：`wait_idle` 全部退出，线程数回到基线（断言无泄漏）
 - 回调线程断言：全部回调线程 id ≠ 主线程 id
-- partial 节奏断言：说话期间按配置间隔持续投递；静音 1.2s 或 stop 后给一次 final
+- partial 节奏断言：说话期间按配置间隔持续投递；静音 0.8s 或 stop 后给一次 final
 
 真实引擎联调：`pip install faster-whisper` 后 `pytest tests/voice/test_real_asr.py`
 自动启用（合成 WAV → 真实识别，断言 final 非空）。

@@ -77,12 +77,14 @@ settings.remove_changed_callback(on_change)
 
 | 键 | 类型 | 默认值 | 取值 | 需重启 | 说明 |
 | --- | --- | --- | --- | --- | --- |
+| `voice.mode` | str | `"s2s"` | `s2s` / `turn` | 否 | `s2s` 连续语音对话（可插话）；`turn` 一句一答，回复后再听 |
+| `voice.asr_backend` | str | `"paraformer"` | `paraformer` / `vosk` / `whisper` | 否 | 识别后端；默认 Streaming Paraformer Bilingual 中英双语流式 |
 | `voice.enabled` | bool | `true` | — | 否 | 是否启用语音功能 |
 | `voice.auto_tts` | bool | `false` | — | 否 | 回复后自动朗读 |
 | `voice.asr_language` | str | `"auto"` | 自由文本 | 否 | 识别语言（auto 跟随系统） |
 | `voice.tts_rate` | float | `1.0` | 0.5 ~ 2.0（钳制） | 否 | 合成语速倍率 |
 
-### Provider（Agent 05 消费）
+### 模型服务（Agent 05 消费）
 
 | 键 | 类型 | 默认值 | 取值 | 需重启 | 说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -139,10 +141,13 @@ for group_id, label, keys in SETTING_GROUPS:
     ...  # 逐组渲染；keys 为该组包含的设置键
 ```
 
-当前分组：`ui`（界面）、`chat`（对话）、`voice`（语音）、`providers`（Provider）、
+当前分组：`ui`（界面）、`chat`（对话）、`voice`（语音）、`providers`（模型服务）、
 `memory`（记忆）、`relationship`（关系）、`simulation`（虚拟生活）、
 `proactive`（主动消息）。**新增配置项只需登记到 `SCHEMA` 并加入对应分组，
 UI 代码无需改动。**
+
+> `providers` 分组在新界面是**自定义面板**（Provider 列表 + 新建/编辑/删除 +
+> 扫描模型 / 测试连接），不再只是自动表单；它调用 `/api/v2/providers` 系列接口。
 
 ## 扩展约定
 

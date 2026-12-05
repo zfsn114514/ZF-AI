@@ -182,6 +182,38 @@ class ProviderServiceImpl:
             self._spawn_probe_for_status(active)
         return config
 
+    def delete_provider(self, provider_id: str) -> bool:
+        """删除一条配置；删掉当前生效的配置时让下一个 enabled 接管。
+
+        删除后必须同步状态机：否则界面还会显示"已连接"，而实际已经没有
+        可用的 Provider 了。
+        """
+        if not provider_id:
+            return False
+        if self._repo.get(provider_id) is None:
+            return False
+        if not self._repo.delete(provider_id):
+            return False
+        if self._current_id == provider_id:
+            self._current_id = None
+        active = self._active_config()
+        if active is None:
+            self._set_status(
+                ProviderStatus(state="disconnected", detail="没有已启用的 Provider")
+            )
+        elif self._current_id is None:
+            self._current_id = active.id
+            self._set_status(
+                ProviderStatus(
+                    state="connecting",
+                    provider_name=active.name,
+                    model_id=active.model_id,
+                    detail="正在验证连接",
+                )
+            )
+            self._spawn_probe_for_status(active)
+        return True
+
     def test_connection(
         self, config: ProviderConfig, on_result: Callable[[ConnectionTestResult], None]
     ) -> str:

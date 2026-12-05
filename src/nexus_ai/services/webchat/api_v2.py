@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import uuid
 from datetime import datetime
 from typing import Any, Callable
@@ -243,7 +244,11 @@ class ApiV2:
                 "GET": lambda: self._settings_get(),
                 "PUT": lambda: self._settings_put(),
             },
-            "providers": {"GET": lambda: self._providers()},
+            "providers": {
+                "GET": lambda: self._providers(),
+                "POST": lambda: self._provider_post(parts[1] if len(parts) > 1 else ""),
+                "DELETE": lambda: self._provider_delete(parts[1] if len(parts) > 1 else ""),
+            },
             "update": {
                 "GET": lambda: self._update_check(),
                 "POST": lambda: self._update_open(parts[1] if len(parts) > 1 else ""),
@@ -564,7 +569,33 @@ class ApiV2:
                 flush()
         except Exception:  # noqa: BLE001
             pass
+        # 语音设置改完立即影响下一次开始，不必重启应用。
+        voice = self._svc("voice")
+        if voice is not None:
+            for name in ("refresh_asr", "refresh_tts"):
+                refresh = getattr(voice, name, None)
+                if callable(refresh):
+                    try:
+                        refresh()
+                    except Exception:  # noqa: BLE001
+                        pass
         self._ok({"applied": applied, "notes": notes})
+
+    #: 允许的 Provider 类型（与经典界面下拉一致）。
+    _PROVIDER_TYPES = ("openai_compatible", "ollama", "custom")
+
+    @staticmethod
+    def _provider_payload(p: Any) -> dict[str, Any]:
+        """序列化 Provider；**绝不把 api_key 回传给前端**。"""
+        return {
+            "id": _text(getattr(p, "id", "")),
+            "name": _text(getattr(p, "name", "")),
+            "type": _text(getattr(p, "provider_type", "")),
+            "base_url": _text(getattr(p, "base_url", "")),
+            "model_id": _text(getattr(p, "model_id", "")),
+            "enabled": bool(getattr(p, "enabled", True)),
+            "has_key": bool(_text(getattr(p, "api_key", ""))),
+        }
 
     def _providers(self) -> None:
         svc = self._svc("providers")
@@ -572,21 +603,190 @@ class ApiV2:
             return self._err("模型服务不可用", 503)
         items = []
         try:
-            for p in svc.list_providers():
-                items.append(
-                    {
-                        "id": _text(getattr(p, "id", "")),
-                        "name": _text(getattr(p, "name", "")),
-                        "type": _text(getattr(p, "provider_type", "")),
-                        "base_url": _text(getattr(p, "base_url", "")),
-                        "model_id": _text(getattr(p, "model_id", "")),
-                        "enabled": bool(getattr(p, "enabled", True)),
-                        "has_key": bool(_text(getattr(p, "api_key", ""))),
-                    }
-                )
+            items = [self._provider_payload(p) for p in svc.list_providers()]
         except Exception:  # noqa: BLE001
             items = []
         self._ok({"providers": items})
+
+    def _provider_config(self, data: dict[str, Any], existing: Any = None) -> Any:
+        """把前端 JSON 组装成 ProviderConfig；空 api_key 表示"不改动原密钥"。"""
+        from nexus_ai.core.models import ProviderConfig
+
+        base_url = _text(
+            data.get("base_url", getattr(existing, "base_url", "") if existing else "")
+        ).strip().rstrip("/")
+        provider_type = _text(
+            data.get("type")
+            or data.get("provider_type")
+            or (getattr(existing, "provider_type", "") if existing else "")
+            or "openai_compatible"
+        ).strip()
+        if provider_type not in self._PROVIDER_TYPES:
+            provider_type = "openai_compatible"
+        name = _text(data.get("name", "")).strip() or (
+            getattr(existing, "name", "") if existing else ""
+        ) or "模型服务"
+        model_id = _text(data.get("model_id", "")).strip() or (
+            getattr(existing, "model_id", "") if existing else ""
+        )
+
+        if "api_key" in data:
+            raw_key = data.get("api_key")
+            api_key = "" if raw_key is None else str(raw_key).strip()
+            # 编辑时留空 = 保留原来的密钥（前端拿不到明文，不能要求重填）
+            if not api_key and existing is not None:
+                api_key = _text(getattr(existing, "api_key", ""))
+        else:
+            api_key = _text(getattr(existing, "api_key", "")) if existing else ""
+
+        enabled = data.get("enabled")
+        enabled = True if enabled is None else bool(enabled)
+        config_id = _text(data.get("id", "")).strip() or (
+            getattr(existing, "id", "") if existing else ""
+        )
+        return ProviderConfig(
+            id=config_id,
+            name=name,
+            provider_type=provider_type,
+            base_url=base_url,
+            api_key=api_key,
+            model_id=model_id,
+            enabled=enabled,
+        )
+
+    def _provider_post(self, action: str) -> None:
+        action = (action or "").strip().lower()
+        if action in ("", "save"):
+            return self._provider_save()
+        if action == "scan":
+            return self._provider_scan()
+        if action == "test":
+            return self._provider_test()
+        if action == "detect":
+            return self._provider_detect()
+        self._err(f"未知的模型服务操作：{action}", 404)
+
+    def _provider_save(self) -> None:
+        svc = self._svc("providers")
+        if svc is None:
+            return self._err("模型服务不可用", 503)
+        data = self._body()
+        pid = _text(data.get("id", "")).strip()
+        existing = None
+        if pid:
+            try:
+                existing = next(
+                    (p for p in svc.list_providers() if _text(getattr(p, "id", "")) == pid),
+                    None,
+                )
+            except Exception:  # noqa: BLE001
+                existing = None
+        config = self._provider_config(data, existing)
+        if not config.base_url:
+            return self._err("请填写接口地址（OpenAI 兼容地址要写到 /v1）")
+        try:
+            saved = svc.save_provider(config)
+        except Exception as exc:  # noqa: BLE001 - 保存失败要把原因回给界面
+            return self._err(f"保存失败：{type(exc).__name__}: {exc}", 500)
+        self._ok({"provider": self._provider_payload(saved)})
+
+    def _provider_scan(self) -> None:
+        """真的请求该地址的 /models，返回服务端实际拥有的模型。"""
+        svc = self._svc("providers")
+        if svc is None:
+            return self._err("模型服务不可用", 503)
+        config = self._provider_config(self._body())
+        if not config.base_url:
+            return self._err("请先填写接口地址，再扫描模型")
+        try:
+            models = svc.fetch_models(config, timeout=8.0)
+        except Exception as exc:  # noqa: BLE001 - ProviderProbeError 带可读原因
+            message = getattr(exc, "message", "") or f"{type(exc).__name__}: {exc}"
+            return self._err(f"扫描失败：{message}", 400)
+        from nexus_ai.services.providers.service import pick_default_model
+
+        self._ok(
+            {
+                "models": list(models),
+                "count": len(models),
+                "suggested": pick_default_model(models),
+            }
+        )
+
+    def _provider_test(self) -> None:
+        """同步等待一次真实探活（前端按钮转圈，最多 20 秒）。"""
+        svc = self._svc("providers")
+        if svc is None:
+            return self._err("模型服务不可用", 503)
+        config = self._provider_config(self._body())
+        if not config.base_url:
+            return self._err("请先填写接口地址，再测试连接")
+        box: dict[str, Any] = {}
+        done = threading.Event()
+
+        def _collect(result: Any) -> None:
+            box["result"] = result
+            done.set()
+
+        try:
+            svc.test_connection(config, _collect)
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"连接测试失败：{type(exc).__name__}: {exc}", 500)
+        if not done.wait(20):
+            return self._err("连接测试超时（20 秒），请检查地址与服务状态", 504)
+        result = box.get("result")
+        self._ok(
+            {
+                "test": {
+                    "ok": bool(getattr(result, "ok", False)),
+                    "message": _text(getattr(result, "message", "")),
+                    "latency_ms": round(_num(getattr(result, "latency_ms", 0)), 1),
+                    "models": list(getattr(result, "model_list", []) or []),
+                    "cancelled": bool(getattr(result, "cancelled", False)),
+                }
+            }
+        )
+
+    def _provider_detect(self) -> None:
+        """探测本机正在运行的模型服务（LM Studio / Ollama / llama.cpp）。"""
+        svc = self._svc("providers")
+        if svc is None:
+            return self._err("模型服务不可用", 503)
+        try:
+            servers = svc.detect_local_servers(timeout=2.0)
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"探测失败：{type(exc).__name__}: {exc}", 500)
+        self._ok(
+            {
+                "servers": [
+                    {
+                        "name": _text(getattr(s, "name", "")),
+                        "type": _text(getattr(s, "provider_type", "openai_compatible")),
+                        "base_url": _text(getattr(s, "base_url", "")),
+                        "models": list(getattr(s, "models", ()) or ()),
+                        "requires_api_key": bool(getattr(s, "requires_api_key", False)),
+                    }
+                    for s in servers
+                ]
+            }
+        )
+
+    def _provider_delete(self, provider_id: str) -> None:
+        svc = self._svc("providers")
+        if svc is None:
+            return self._err("模型服务不可用", 503)
+        if not provider_id:
+            return self._err("缺少 Provider id")
+        deleter = getattr(svc, "delete_provider", None)
+        if not callable(deleter):
+            return self._err("当前版本不支持删除模型服务", 501)
+        try:
+            deleted = bool(deleter(provider_id))
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"删除失败：{type(exc).__name__}: {exc}", 500)
+        if not deleted:
+            return self._err("没有找到这条模型服务", 404)
+        self._ok({"deleted": provider_id})
 
     # ------------------------------------------------------------------
     # 检查更新

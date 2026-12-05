@@ -2,7 +2,7 @@
 
 - ``recorder``  : 麦克风采集 + 能量 VAD（Agent 06）
 - ``vad``       : 能量 + 过零率语音活动检测（迟滞判定）
-- ``asr``       : 识别后端抽象（faster-whisper / vosk 懒加载）
+- ``asr``       : 识别后端抽象（Streaming Paraformer / faster-whisper / vosk 懒加载）
 - ``tts``       : 语音合成后端（Windows SAPI / pyttsx3）
 - ``player``    : 音频播放层（sounddevice / winsound / 无声占位）
 - ``service``   : ``VoiceServiceImpl``，实现 UI 契约 ``VoiceService`` 协议
@@ -15,6 +15,7 @@
 
 from .asr import (
     ASRBackend,
+    ParaformerBackend,
     VoskBackend,
     WhisperBackend,
     asr_model_dir,
@@ -65,6 +66,7 @@ __all__ = [
     "RealtimeVoiceSession",
     "split_for_speech",
     "ASRBackend",
+    "ParaformerBackend",
     "VoskBackend",
     "WhisperBackend",
     "create_default_backend",

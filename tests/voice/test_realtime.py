@@ -31,6 +31,7 @@ class FakeVoice:
         self.final_cb = None
         self.error_cb = None
         self.continuous = False
+        self.start_calls = 0
         self.spoken: list[str] = []
         self.options: list[dict] = []
         self.stopped = 0
@@ -43,6 +44,7 @@ class FakeVoice:
         self.final_cb = on_final
         self.error_cb = on_error
         self.continuous = continuous
+        self.start_calls += 1
         return "a1b2c3d4"
 
     def stop_listening(self) -> None:
@@ -104,7 +106,7 @@ class FakeChat:
         self.cancelled.append(generation_id)
 
 
-def _session(voice=None, chat=None):
+def _session(voice=None, chat=None, mode="s2s"):
     voice = voice or FakeVoice()
     chat = chat or FakeChat()
     states: list[str] = []
@@ -113,6 +115,7 @@ def _session(voice=None, chat=None):
         chat,
         "char-1",
         callbacks=RealtimeCallbacks(on_state=states.append),
+        mode=mode,
     )
     return session, voice, chat, states
 
@@ -141,6 +144,32 @@ def test_start_switches_to_listening():
     assert session.state == RealtimeState.LISTENING
     assert voice.continuous is True, "实时语音模式必须持续聆听"
     assert RealtimeState.LISTENING in states
+
+
+def test_turn_mode_listens_once_then_restarts_after_reply():
+    session, voice, chat, _states = _session(mode="turn")
+    assert session.start() is True
+    assert voice.continuous is False, "轮流对话不应持续开麦"
+
+    voice.final_cb("你好")
+    chat.emit("回答。")
+    chat.finish("回答。")
+    voice.finish_speech()
+
+    assert voice.start_calls == 2, "回复播完后应重新开麦听下一句"
+    assert voice.continuous is False
+    assert session.state == RealtimeState.LISTENING
+
+
+def test_turn_mode_does_not_restart_after_stop():
+    session, voice, chat, _states = _session(mode="turn")
+    session.start()
+    voice.final_cb("你好")
+    chat.emit("回答。")
+    chat.finish("回答。")
+    session.stop()
+
+    assert voice.start_calls == 1, "用户结束会话后不能自动重新开麦"
 
 
 def test_final_text_is_sent_to_model():

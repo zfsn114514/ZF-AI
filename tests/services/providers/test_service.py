@@ -242,3 +242,38 @@ def test_repository_roundtrip(fake_server):
         assert any(c.id == "fixed-id" for c in svc.list_providers())
     finally:
         svc.close()
+
+
+# ---------------------------------------------------------------------------
+# 删除（新界面「模型服务」面板）
+# ---------------------------------------------------------------------------
+
+def test_delete_provider_falls_back_to_next_enabled():
+    repo = InMemoryProviderRepository(
+        [
+            ProviderConfig(id="a", name="A", base_url="http://127.0.0.1:1/v1", model_id="m"),
+            ProviderConfig(id="b", name="B", base_url="http://127.0.0.1:2/v1", model_id="m"),
+        ]
+    )
+    svc = ProviderServiceImpl(repository=repo, probe_timeout=0.3)
+    try:
+        assert svc.delete_provider("a") is True
+        assert svc.delete_provider("a") is False  # 第二次删除已经是 no-op
+        assert [p.id for p in svc.list_providers()] == ["b"]
+        # 生效配置回退到 B（探活可能失败，但名字必须是 B）
+        assert svc.get_status().provider_name == "B"
+    finally:
+        svc.close()
+
+
+def test_delete_last_enabled_goes_disconnected():
+    repo = InMemoryProviderRepository(
+        [ProviderConfig(id="only", name="Only", base_url="http://127.0.0.1:1/v1", model_id="m")]
+    )
+    svc = ProviderServiceImpl(repository=repo, probe_timeout=0.3)
+    try:
+        assert svc.delete_provider("only") is True
+        assert svc.list_providers() == []
+        assert svc.get_status().state == "disconnected"
+    finally:
+        svc.close()

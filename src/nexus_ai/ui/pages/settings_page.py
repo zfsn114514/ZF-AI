@@ -44,12 +44,16 @@ class SettingsPage(QWidget):
         voice_service=None,
         character_service=None,
         web_server=None,
+        provider_vm=None,
+        model_router=None,
     ) -> None:
         super().__init__(parent)
         self._vm = settings_vm
         self._voice_service = voice_service
         self._character_service = character_service
         self._web_server = web_server
+        self._provider_vm = provider_vm
+        self._model_router = model_router
         self._loading = True
 
         outer = QVBoxLayout(self)
@@ -185,6 +189,27 @@ class SettingsPage(QWidget):
         form2.addRow(QLabel("思考强度"), self._thinking_effort)
 
         layout.addWidget(chat)
+
+        # ---- 角色与模型 ----
+        role_model = QGroupBox("角色与模型")
+        role_model.setObjectName("roleModelGroup")
+        role_layout = QVBoxLayout(role_model)
+        role_note = QLabel(
+            "每个角色可以单独指定用哪个模型：轻量角色绑本地小模型响应更快，"
+            "重要角色绑云端大模型质量更高。选「跟随默认」就用 Provider 的默认配置。"
+        )
+        role_note.setObjectName("mutedSmall")
+        role_note.setWordWrap(True)
+        role_layout.addWidget(role_note)
+
+        self._role_model_box = QVBoxLayout()
+        self._role_model_box.setSpacing(8)
+        role_layout.addLayout(self._role_model_box)
+        self._role_model_empty = QLabel("还没有角色；创建角色后可以在这里给它指定模型。")
+        self._role_model_empty.setObjectName("mutedSmall")
+        self._role_model_empty.setWordWrap(True)
+        role_layout.addWidget(self._role_model_empty)
+        layout.addWidget(role_model)
 
         # ---- 上下文压缩 ----
         compact = QGroupBox("上下文压缩")
@@ -615,6 +640,7 @@ class SettingsPage(QWidget):
         self._first_byte_timeout.valueChanged.connect(self._persist_first_byte_timeout)
         self._voice_enabled.toggled.connect(self._persist_voice)
         self._auto_tts.toggled.connect(self._persist_auto_tts)
+        self.refresh_role_models()
         self._loading = False
         self._hint_timer = QTimer(self)
         self._hint_timer.setSingleShot(True)
@@ -1187,6 +1213,194 @@ class SettingsPage(QWidget):
     def _restart_web_server(self) -> None:
         self._apply_web_config()
 
+
+    # ------------------------------------------------------------------
+    # 角色 → 模型
+    # ------------------------------------------------------------------
+    def _role_providers(self) -> list:
+        vm = self._provider_vm
+        if vm is None:
+            return []
+        try:
+            return [p for p in vm.list_providers() if getattr(p, "enabled", True)]
+        except Exception:  # noqa: BLE001 - 读不到 Provider 只影响这一块
+            return []
+
+    def _role_binding(self, character_id: str):
+        router = self._model_router
+        if router is None:
+            return None
+        getter = getattr(router, "get_binding", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter(character_id)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _role_state_text(self, character_id: str, providers: list) -> str:
+        router = self._model_router
+        if router is None:
+            return "未接入 Provider 服务"
+        binding = self._role_binding(character_id)
+        if binding is not None:
+            alive = any(
+                getattr(p, "id", "") == getattr(binding, "provider_id", "") for p in providers
+            )
+            if not alive:
+                model = self._shorten(getattr(binding, "model_id", "") or "—")
+                return f"原绑定（{model}）已失效，先按默认走"
+        try:
+            resolved = router.resolve(character_id)
+        except Exception:  # noqa: BLE001
+            return "解析失败"
+        names = {getattr(p, "id", ""): getattr(p, "name", "") for p in providers}
+        source = getattr(resolved, "source", "fallback")
+        model = self._shorten(getattr(resolved, "model_id", "") or "—")
+        owner = names.get(getattr(resolved, "provider_id", ""), "")
+        label = f"{owner} · {model}" if owner else model
+        if source == "binding":
+            return f"正在使用：{label}（角色专属）"
+        if source == "provider_default":
+            return f"跟随默认：{label}"
+        return "还没配置可用模型，去「Provider」页添加一个"
+
+    def refresh_role_models(self) -> None:
+        """重建角色 → 模型列表（角色增删、改名、Provider 变化后调用）。"""
+        box = getattr(self, "_role_model_box", None)
+        if box is None:
+            return
+        characters = []
+        if self._character_service is not None:
+            try:
+                characters = list(self._character_service.list_characters())
+            except Exception:  # noqa: BLE001
+                characters = []
+        providers = self._role_providers()
+        signature = (
+            tuple((getattr(c, "id", ""), getattr(c, "name", "")) for c in characters),
+            tuple((getattr(p, "id", ""), getattr(p, "model_id", "")) for p in providers),
+        )
+        if signature == getattr(self, "_role_model_signature", None) and box.count():
+            return  # 结构没变：绑定变化由每行自己就地刷新
+        self._role_model_signature = signature
+        self._clear_layout(box)
+        self._role_model_empty.setVisible(not characters)
+        if not characters:
+            return
+        for character in characters:
+            box.addWidget(self._build_role_model_row(character, providers))
+
+    def _build_role_model_row(self, character, providers: list) -> QWidget:
+        character_id = getattr(character, "id", "")
+        row = QWidget()
+        column = QVBoxLayout(row)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(10)
+        name = QLabel(getattr(character, "name", "") or "未命名角色")
+        name.setMinimumWidth(92)
+        line.addWidget(name)
+
+        combo = QComboBox()
+        combo.setObjectName("roleModelCombo")
+        combo.setProperty("characterId", character_id)
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(18)
+        combo.addItem("跟随默认", None)
+        binding = self._role_binding(character_id)
+        selected = 0
+        for provider in providers:
+            model_id = getattr(provider, "model_id", "") or ""
+            provider_name = getattr(provider, "name", "") or getattr(provider, "id", "")
+            label = (
+                f"{provider_name} · {self._shorten(model_id)}" if model_id else provider_name
+            )
+            combo.addItem(label, (provider.id, model_id))
+            if binding is not None and binding.provider_id == provider.id:
+                selected = combo.count() - 1
+        combo.setCurrentIndex(selected)
+        if combo.currentIndex() > 0:
+            combo.setToolTip(combo.currentText())
+        if not providers:
+            combo.setEnabled(False)
+        line.addWidget(combo, 1)
+        column.addLayout(line)
+
+        state = self._role_state_text(character_id, providers)
+        hint = QLabel(state)
+        hint.setObjectName("mutedSmall")
+        hint.setWordWrap(True)
+        column.addWidget(hint)
+        combo._state_label = hint  # noqa: SLF001 - 刷新状态行时直接复用，避免整表重建
+
+        combo.currentIndexChanged.connect(
+            lambda _index, cid=character_id, cb=combo: self._on_role_model_changed(cid, cb)
+        )
+        return row
+
+    def _on_role_model_changed(self, character_id: str, combo: QComboBox) -> None:
+        if self._loading:
+            return
+        router = self._model_router
+        if router is None:
+            return
+        data = combo.currentData()
+        try:
+            if data is None:
+                unbind = getattr(router, "unbind", None)
+                if callable(unbind):
+                    unbind(character_id)
+            else:
+                provider_id, model_id = data
+                binder = getattr(router, "bind", None)
+                if not callable(binder):
+                    return
+                # 绑定要把当前的全局温度/上限一起写进去：一旦绑定，请求只认绑定里的值
+                binder(
+                    character_id,
+                    provider_id,
+                    model_id,
+                    float(self._vm.get("chat.temperature", 0.7) or 0.7),
+                    int(self._vm.get("chat.max_tokens", 2048) or 2048),
+                )
+        except Exception as exc:  # noqa: BLE001 - 绑定失败要让人知道
+            self._save_hint.setText(f"绑定失败：{exc}")
+            self._hint_timer.start(3200)
+            return
+        self._flash_saved()
+        # 只在原地刷新状态行：重建整表会在信号处理中销毁 combo 自己
+        label = getattr(combo, "_state_label", None)
+        if label is not None:
+            try:
+                label.setText(self._role_state_text(character_id, self._role_providers()))
+            except RuntimeError:  # noqa: BLE001 - 页面已关闭
+                pass
+        combo.setToolTip(combo.currentText() if combo.currentIndex() > 0 else "")
+
+    @staticmethod
+    def _shorten(text: str, limit: int = 30) -> str:
+        """模型 id 常常很长（带仓库路径、量化后缀），下拉里截中段留头尾。"""
+        if len(text) <= limit:
+            return text
+        head = max(6, limit // 2)
+        tail = max(6, limit - head - 1)
+        return f"{text[:head]}…{text[-tail:]}"
+
+    @staticmethod
+    def _clear_layout(layout) -> None:
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                # 只 hide + deleteLater：setParent(None) 会让它短暂变成顶层窗口
+                widget.hide()
+                widget.deleteLater()
 
     def _flash_saved(self) -> None:
         self._save_hint.setText("✓ 已自动保存")
