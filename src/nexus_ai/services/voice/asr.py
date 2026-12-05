@@ -1,1 +1,358 @@
-IiIi6K+G5Yir5ZCO56uv5oq96LGh44CCCgoqIGBgV2hpc3BlckJhY2tlbmRgYO+8mmZhc3Rlci13aGlzcGVy77yIQ1RyYW5zbGF0ZTLvvInvvIzmqKHlnosgc21hbGzvvIx6aC9lbiDoh6rliqjjgIIKKiBgYFZvc2tCYWNrZW5kYGDvvJrovbvph4/nprvnur/lpIfpgInvvIzpnIDopoHmnKzlnLDmqKHlnovnm67lvZXjgIIKKiDkuKTogIXlhajpg6ggKirmh5LliqDovb0qKu+8muS+nei1lue8uuWksee7neS4jeW9seWTjeaooeWdlyBpbXBvcnTvvJsKICBgYGlzX2F2YWlsYWJsZSgpYGAg6L+U5ZueIGBgKGJvb2wsIOWOn+WboClgYO+8jOWOn+WboOS4reWMheWQq+WuieijhS/kuIvovb3mjIflvJXjgIIKKiDku7vkvZXlkI7nq6/lvILluLjpg73ovazmjaLkuLrnqbrmlofmnKwv6ZSZ6K+v6K+05piO77yMKirnu53kuI3mipvlvILluLjnu5kgVUkqKuOAggoiIiIKCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBvcwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKZnJvbSB0eXBpbmcgaW1wb3J0IFByb3RvY29sLCBTZXF1ZW5jZSwgcnVudGltZV9jaGVja2FibGUKCmZyb20gbmV4dXNfYWkuY29yZS5jb25maWcgaW1wb3J0IENBQ0hFX0RJUl9OQU1FLCBkZWZhdWx0X2RhdGFfZGlyLCBnZXRfYXBwX3BhdGhzCgpmcm9tIC5hdWRpb191dGlscyBpbXBvcnQgdG9faW50MTZfYnl0ZXMKCldISVNQRVJfTU9ERUwgPSAic21hbGwiClZPU0tfTU9ERUxfVVJMID0gImh0dHBzOi8vYWxwaGFjZXBoZWkuY29tL3Zvc2svbW9kZWxzIgoKIzog5pi+5byP5oyH5a6a5qih5Z6L55uu5b2V55qE546v5aKD5Y+Y6YeP77yI5L6/5pC66YOo572yIC8g54m55q6K6Lev5b6E77yJCkVOVl9NT0RFTF9ESVIgPSAiTkVYVVNfQVNSX01PREVMX0RJUiIKCgpkZWYgYXNyX21vZGVsX2RpcigpIC0+IFBhdGg6CiAgICAiIiJBU1Ig5qih5Z6L55uu5b2V77yI5b2T5YmN5pWw5o2u55uu5b2V5LiL77yJ44CCIiIiCiAgICByZXR1cm4gZ2V0X2FwcF9wYXRocygpLmNhY2hlX2RpciAvICJtb2RlbHMiIC8gImFzciIKCgpkZWYgYXNyX21vZGVsX2RpcnMoKSAtPiB0dXBsZVtQYXRoLCAuLi5dOgogICAgIiIi5qih5Z6L55uu5b2V55qEKirmn6Xmib7pobrluo8qKuOAggoKICAgIOaooeWei+aYryoq5YWx5Lqr6LWE5LqnKirvvIjlh6DljYEgTUIg55qE5LiL6L2954mp77yJ77yM5LiN5bqU6K+l5Y+q6Lef552A5b2T5YmN5pWw5o2u55uu5b2V6LWw77yaCiAgICDmtYvor5XnlKggYGBORVhVU19BSV9IT01FYGAg6ZqU56a75Ye65Li05pe255uu5b2V5ZCO77yM6YKj6YeM5b2T54S25rKh5pyJ5qih5Z6L77yMCiAgICAi55yf5a6e5byV5pOO6IGU6LCDIuWwseS8muivr+WIpOaIkCLmsqHoo4XlvJXmk44i44CC5omA5Lul6aG65bqP5piv77yaCgogICAgMS4gYGBORVhVU19BU1JfTU9ERUxfRElSYGAg5pi+5byP5oyH5a6a77ybCiAgICAyLiDlvZPliY3mlbDmja7nm67lvZXkuIvnmoTmqKHlnovnm67lvZXvvJsKICAgIDMuICoq6buY6K6k55So5oi355uu5b2VKirkuIvnmoTmqKHlnovnm67lvZXvvIjlv73nlaUgYGBORVhVU19BSV9IT01FYGDvvInjgIIKICAgICIiIgogICAgZGlyczogbGlzdFtQYXRoXSA9IFtdCiAgICBlbnZfZGlyID0gb3MuZW52aXJvbi5nZXQoRU5WX01PREVMX0RJUikKICAgIGlmIGVudl9kaXI6CiAgICAgICAgZGlycy5hcHBlbmQoUGF0aChlbnZfZGlyKS5leHBhbmR1c2VyKCkpCiAgICBkaXJzLmFwcGVuZChhc3JfbW9kZWxfZGlyKCkpCiAgICBzaGFyZWQgPSBkZWZhdWx0X2RhdGFfZGlyKCkgLyBDQUNIRV9ESVJfTkFNRSAvICJtb2RlbHMiIC8gImFzciIKICAgIGlmIHNoYXJlZCBub3QgaW4gZGlyczoKICAgICAgICBkaXJzLmFwcGVuZChzaGFyZWQpCiAgICByZXR1cm4gdHVwbGUoZGlycykKCgpkZWYgbW9kZWxfaGludCgpIC0+IHN0cjoKICAgICIiIuaooeWei+e8uuWkseaXtue7meeUqOaIt+eahOWPr+aTjeS9nOaMh+W8le+8iOWOu+WTquS4i+i9veOAgeaUvuWTquS4quebruW9le+8ieOAgiIiIgogICAgdGFyZ2V0ID0gYXNyX21vZGVsX2RpcigpCiAgICByZXR1cm4gKAogICAgICAgICLmnKrmib7liLDor63pn7Por4bliKvmqKHlnovjgILor7fmioogVm9zayDkuK3mlofmqKHlnovku44gIgogICAgICAgIGYie1ZPU0tfTU9ERUxfVVJMfSDkuIvovb3lubbop6PljovliLAge3RhcmdldH3vvIwiCiAgICAgICAgZiLmiJbmiafooYwgcGlwIGluc3RhbGwgZmFzdGVyLXdoaXNwZXIg55Sx56iL5bqP6Ieq5Yqo5LiL6L295YiwIHt0YXJnZXQgLyAnd2hpc3Blcid944CCIgogICAgKQoKCmNsYXNzIEFTUkVycm9yKFJ1bnRpbWVFcnJvcik6CiAgICAiIiLor4bliKvlpLHotKXvvIjmkLrluKbpnaLlkJHnlKjmiLcv5pel5b+X55qE6K+05piO77yM5LiN5ZCr5aCG5qCI77yJ44CCIiIiCgoKIzog5Lit5pel6Z+p6KGo5oSP5paH5a2X55qE56CB54K55Yy66Ze077yI55So5LqO5Y675o6J6K+N6Ze056m65qC877yJCl9DSktfUkFOR0VTOiB0dXBsZVt0dXBsZVtpbnQsIGludF0sIC4uLl0gPSAoCiAgICAoMHgzNDAwLCAweDREQkYpLCAgICMg5omp5bGVIEEKICAgICgweDRFMDAsIDB4OUZGRiksICAgIyDln7rmnKzljLoKICAgICgweEY5MDAsIDB4RkFGRiksICAgIyDlhbzlrrnooajmhI/mloflrZcKICAgICgweDIwMDAwLCAweDJBNkRGKSwgICMg5omp5bGVIEIKKQoKCmRlZiBfaXNfY2prKGNoYXI6IHN0cikgLT4gYm9vbDoKICAgICIiIuaYr+WQpuaYr+S4reaXpemfqeihqOaEj+aWh+Wtl+OAgiIiIgogICAgY29kZSA9IG9yZChjaGFyKQogICAgcmV0dXJuIGFueShsb3cgPD0gY29kZSA8PSBoaWdoIGZvciBsb3csIGhpZ2ggaW4gX0NKS19SQU5HRVMpCgoKZGVmIG5vcm1hbGl6ZV9jamtfc3BhY2luZyh0ZXh0OiBzdHIpIC0+IHN0cjoKICAgICIiIuWOu+aOieS4reaWh+S5i+mXtOeahOepuuagvOOAggoKICAgIFZvc2sg55qE5Lit5paH6L6T5Ye65pivKirmjInor43liIfliIYqKueahO+8iCLku4rmmZog55qEIOaYn+epuiDlg4/mmK8g4oCmIu+8ie+8jAogICAg55u05o6l5aGr6L+b6L6T5YWl5qGG5Lya5b6I5Yir5omt44CC6L+Z6YeM5Y+q5Zyo5Lik6L656YO95piv5Lit5pel6Z+p5a2X56ym5pe25Yig56m65qC877yMCiAgICDoi7HmlofljZXor43kuYvpl7TnmoTnqbrmoLzkv53mjIHkuI3liqjjgIIKICAgICIiIgogICAgaWYgbm90IHRleHQ6CiAgICAgICAgcmV0dXJuICIiCiAgICBvdXQ6IGxpc3Rbc3RyXSA9IFtdCiAgICBmb3IgaW5kZXgsIGNoYXIgaW4gZW51bWVyYXRlKHRleHQpOgogICAgICAgIGlmIGNoYXIgPT0gIiAiIGFuZCAwIDwgaW5kZXggPCBsZW4odGV4dCkgLSAxOgogICAgICAgICAgICBpZiBfaXNfY2prKHRleHRbaW5kZXggLSAxXSkgYW5kIF9pc19jamsodGV4dFtpbmRleCArIDFdKToKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgb3V0LmFwcGVuZChjaGFyKQogICAgcmV0dXJuICIiLmpvaW4ob3V0KS5zdHJpcCgpCgoKQHJ1bnRpbWVfY2hlY2thYmxlCmNsYXNzIEFTUkJhY2tlbmQoUHJvdG9jb2wpOgogICAgIiIi6K+G5Yir5ZCO56uv5pyA5bCP5aWR57qm44CC5a6e546w5b+F6aG757q/56iL5a6J5YWo77yI5ZCM5LiA5a6e5L6L5Y+q6KKr5LiA5Liq5rWB5rC057q/57q/56iL6LCD55So77yJ44CCIiIiCgogICAgbmFtZTogc3RyCgogICAgZGVmIGlzX2F2YWlsYWJsZShzZWxmKSAtPiB0dXBsZVtib29sLCBzdHJdOgogICAgICAgICIiIui/lOWbniBgYCjmmK/lkKblj6/nlKgsIOmdouWQkeeUqOaIt+eahOWOn+WboC/mjIflvJUpYGDjgIIiIiIKICAgICAgICAuLi4KCiAgICBkZWYgdHJhbnNjcmliZV9zZWdtZW50KHNlbGYsIHBjbTogU2VxdWVuY2VbZmxvYXRdLCBzYW1wbGVfcmF0ZTogaW50ID0gMTYwMDApIC0+IHN0cjoKICAgICAgICAiIiLor4bliKvkuIDmrrXlrozmlbTor63lj6XjgILlpLHotKXov5Tlm57nqbrkuLLvvIjkuI3mipvlvILluLjvvInjgIIiIiIKICAgICAgICAuLi4KCiAgICBkZWYgcGFydGlhbChzZWxmLCBwY206IFNlcXVlbmNlW2Zsb2F0XSwgc2FtcGxlX3JhdGU6IGludCA9IDE2MDAwKSAtPiBzdHI6CiAgICAgICAgIiIi5aKe6YeP6K+G5Yir77yI5q2j5Zyo6K+06K+d5pe255qE5Lit6Ze057uT5p6c77yJ44CC6buY6K6k6YCA5YyW5Li65pW05q616K+G5Yir44CCIiIiCiAgICAgICAgLi4uCgoKY2xhc3MgV2hpc3BlckJhY2tlbmQ6CiAgICAiIiJmYXN0ZXItd2hpc3BlciDlkI7nq6/vvIhsYXp5IGltcG9ydO+8jOaooeWei+mmluasoeS9v+eUqOaXtuiHquWKqOS4i+i9ve+8ieOAgiIiIgoKICAgIG5hbWUgPSAiZmFzdGVyLXdoaXNwZXIiCgogICAgZGVmIF9faW5pdF9fKHNlbGYsIG1vZGVsX3NpemU6IHN0ciA9IFdISVNQRVJfTU9ERUwsIGRldmljZTogc3RyID0gImNwdSIpIC0+IE5vbmU6CiAgICAgICAgc2VsZi5fbW9kZWxfc2l6ZSA9IG1vZGVsX3NpemUKICAgICAgICBzZWxmLl9kZXZpY2UgPSBkZXZpY2UKICAgICAgICBzZWxmLl9tb2RlbDogb2JqZWN0IHwgTm9uZSA9IE5vbmUKICAgICAgICBzZWxmLl9sb2FkX2ZhaWxlZCA9IEZhbHNlCiAgICAgICAgc2VsZi5fZG93bmxvYWRfcm9vdCA9IGFzcl9tb2RlbF9kaXIoKSAvICJ3aGlzcGVyIgoKICAgIGRlZiBpc19hdmFpbGFibGUoc2VsZikgLT4gdHVwbGVbYm9vbCwgc3RyXToKICAgICAgICB0cnk6CiAgICAgICAgICAgIGltcG9ydCBmYXN0ZXJfd2hpc3BlciAgIyBub3FhOiBGNDAxLCBQTEMwNDE1CiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHJldHVybiAoCiAgICAgICAgICAgICAgICBGYWxzZSwKICAgICAgICAgICAgICAgICJBU1Ig5ZCO56uvIGZhc3Rlci13aGlzcGVyIOacquWuieijheOAguivt+aJp+ihjDogIgogICAgICAgICAgICAgICAgInBpcCBpbnN0YWxsIGZhc3Rlci13aGlzcGVyIO+8iOmmluasoeS9v+eUqOS8muiHquWKqOS4i+i9vSAiCiAgICAgICAgICAgICAgICBmIntzZWxmLl9tb2RlbF9zaXplfSDmqKHlnovliLAge3NlbGYuX2Rvd25sb2FkX3Jvb3R977yJ44CC5Y6f5ZugOiB7ZXhjfSIsCiAgICAgICAgICAgICkKICAgICAgICBpZiBzZWxmLl9sb2FkX2ZhaWxlZDoKICAgICAgICAgICAgcmV0dXJuIChGYWxzZSwgImZhc3Rlci13aGlzcGVyIOaooeWei+WKoOi9veWksei0pe+8jOivt+ajgOafpeejgeebmOepuumXtOS4jue9kee7nOWQjumHjeivlSIpCiAgICAgICAgcmV0dXJuIChUcnVlLCAiIikKCiAgICBkZWYgX2Vuc3VyZV9tb2RlbChzZWxmKSAtPiBvYmplY3QgfCBOb25lOgogICAgICAgIGlmIHNlbGYuX21vZGVsIGlzIG5vdCBOb25lIG9yIHNlbGYuX2xvYWRfZmFpbGVkOgogICAgICAgICAgICByZXR1cm4gc2VsZi5fbW9kZWwKICAgICAgICB0cnk6CiAgICAgICAgICAgIGZyb20gZmFzdGVyX3doaXNwZXIgaW1wb3J0IFdoaXNwZXJNb2RlbCAgIyBub3FhOiBQTEMwNDE1CgogICAgICAgICAgICBzZWxmLl9kb3dubG9hZF9yb290Lm1rZGlyKHBhcmVudHM9VHJ1ZSwgZXhpc3Rfb2s9VHJ1ZSkKICAgICAgICAgICAgc2VsZi5fbW9kZWwgPSBXaGlzcGVyTW9kZWwoCiAgICAgICAgICAgICAgICBzZWxmLl9tb2RlbF9zaXplLAogICAgICAgICAgICAgICAgZGV2aWNlPXNlbGYuX2RldmljZSwKICAgICAgICAgICAgICAgIGNvbXB1dGVfdHlwZT0iaW50OCIsCiAgICAgICAgICAgICAgICBkb3dubG9hZF9yb290PXN0cihzZWxmLl9kb3dubG9hZF9yb290KSwKICAgICAgICAgICAgKQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgICAgIHNlbGYuX2xvYWRfZmFpbGVkID0gVHJ1ZQogICAgICAgICAgICBzZWxmLl9tb2RlbCA9IE5vbmUKICAgICAgICByZXR1cm4gc2VsZi5fbW9kZWwKCiAgICBkZWYgdHJhbnNjcmliZV9zZWdtZW50KHNlbGYsIHBjbTogU2VxdWVuY2VbZmxvYXRdLCBzYW1wbGVfcmF0ZTogaW50ID0gMTYwMDApIC0+IHN0cjoKICAgICAgICBtb2RlbCA9IHNlbGYuX2Vuc3VyZV9tb2RlbCgpCiAgICAgICAgaWYgbW9kZWwgaXMgTm9uZToKICAgICAgICAgICAgcmV0dXJuICIiCiAgICAgICAgdHJ5OgogICAgICAgICAgICBzZWdtZW50cywgX2luZm8gPSBtb2RlbC50cmFuc2NyaWJlKAogICAgICAgICAgICAgICAgbGlzdChwY20pLAogICAgICAgICAgICAgICAgbGFuZ3VhZ2U9Tm9uZSwgICMgemggLyBlbiDoh6rliqgKICAgICAgICAgICAgICAgIGJlYW1fc2l6ZT0xLAogICAgICAgICAgICAgICAgdmFkX2ZpbHRlcj1GYWxzZSwKICAgICAgICAgICAgICAgIGNvbmRpdGlvbl9vbl9wcmV2aW91c190ZXh0PUZhbHNlLAogICAgICAgICAgICApCiAgICAgICAgICAgIHJldHVybiAiIi5qb2luKHNlZ21lbnQudGV4dCBmb3Igc2VnbWVudCBpbiBzZWdtZW50cykuc3RyaXAoKQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246CiAgICAgICAgICAgIHJldHVybiAiIgoKICAgIGRlZiBwYXJ0aWFsKHNlbGYsIHBjbTogU2VxdWVuY2VbZmxvYXRdLCBzYW1wbGVfcmF0ZTogaW50ID0gMTYwMDApIC0+IHN0cjoKICAgICAgICByZXR1cm4gc2VsZi50cmFuc2NyaWJlX3NlZ21lbnQocGNtLCBzYW1wbGVfcmF0ZSkKCgpjbGFzcyBWb3NrQmFja2VuZDoKICAgICIiIlZvc2sg5ZCO56uv77yI5rWB5byPIHBhcnRpYWwg5Y+L5aW977yJ77yM6ZyA6KaB5pys5Zyw5qih5Z6L55uu5b2V44CCIiIiCgogICAgbmFtZSA9ICJ2b3NrIgoKICAgIGRlZiBfX2luaXRfXyhzZWxmLCBtb2RlbF9wYXRoOiBzdHIgfCBQYXRoIHwgTm9uZSA9IE5vbmUpIC0+IE5vbmU6CiAgICAgICAgaWYgbW9kZWxfcGF0aCBpcyBOb25lOgogICAgICAgICAgICBtb2RlbF9wYXRoID0gb3MuZW52aXJvbi5nZXQoIk5FWFVTX1ZPU0tfTU9ERUwiKSBvciBzdHIoCiAgICAgICAgICAgICAgICBhc3JfbW9kZWxfZGlyKCkgLyAidm9zay1tb2RlbC1zbWFsbC1jbiIKICAgICAgICAgICAgKQogICAgICAgIHNlbGYuX21vZGVsX3BhdGggPSBQYXRoKG1vZGVsX3BhdGgpCiAgICAgICAgc2VsZi5fbW9kZWw6IG9iamVjdCB8IE5vbmUgPSBOb25lCiAgICAgICAgIzog5LiA5Y+l6K+d5YaF5aSN55So5ZCM5LiA5LiqIEthbGRpUmVjb2duaXplcu+8m+WPquaKiuaWsOWinumfs+mikeWWgui/m+WOu+OAggogICAgICAgICM6IOS5i+WJjeavj+asoSBwYXJ0aWFsIOmDveaWsOW7uuivhuWIq+WZqOW5tumHjeaUvuaVtOautemfs+mike+8jOmVv+WPpeS8mui2iuadpei2iuaFouOAggogICAgICAgIHNlbGYuX3JlY29nbml6ZXI6IG9iamVjdCB8IE5vbmUgPSBOb25lCiAgICAgICAgc2VsZi5fZmVkX3NhbXBsZXMgPSAwCiAgICAgICAgc2VsZi5fcmVjb2duaXplcl9yYXRlID0gMTYwMDAKCiAgICBkZWYgX3Jlc29sdmVfbW9kZWxfcGF0aChzZWxmKSAtPiBQYXRoIHwgTm9uZToKICAgICAgICAiIiLmib7liLDlrp7pmYXnmoTmqKHlnovnm67lvZXjgIIKCiAgICAgICAg55So5oi35LiL6L2955qE54mI5pys55uu5b2V5ZCN5Y+v6IO95bim54mI5pys5Y+377yIYGB2b3NrLW1vZGVsLXNtYWxsLWNuLTAuMjJgYO+8ie+8jAogICAgICAgIOaJgOS7pemZpOS6hue6puWumueahOWQjeWtl++8jOWGjeWcqOWQhOS4quaooeWei+ebruW9lemHjOaJvuS7u+aEjyBgYHZvc2stbW9kZWwqYGAg5a2Q55uu5b2V44CCCiAgICAgICAgIiIiCiAgICAgICAgaWYgc2VsZi5fbW9kZWxfcGF0aC5pc19kaXIoKToKICAgICAgICAgICAgcmV0dXJuIHNlbGYuX21vZGVsX3BhdGgKICAgICAgICBmb3Igcm9vdCBpbiBhc3JfbW9kZWxfZGlycygpOgogICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICBmb3IgY2hpbGQgaW4gc29ydGVkKHJvb3QuZ2xvYigidm9zay1tb2RlbCoiKSk6CiAgICAgICAgICAgICAgICAgICAgaWYgY2hpbGQuaXNfZGlyKCk6CiAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybiBjaGlsZAogICAgICAgICAgICBleGNlcHQgRXhjZXB0aW9uOiAgIyBub3FhOiBCTEUwMDEgLSDnm67lvZXkuI3lj6/or7vlsLHlvZPmsqHmnIkKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgcmV0dXJuIE5vbmUKCiAgICBkZWYgaXNfYXZhaWxhYmxlKHNlbGYpIC0+IHR1cGxlW2Jvb2wsIHN0cl06CiAgICAgICAgdHJ5OgogICAgICAgICAgICBpbXBvcnQgdm9zayAgIyBub3FhOiBGNDAxLCBQTEMwNDE1CiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6CiAgICAgICAgICAgIHJldHVybiAoCiAgICAgICAgICAgICAgICBGYWxzZSwKICAgICAgICAgICAgICAgICJBU1Ig5ZCO56uvIHZvc2sg5pyq5a6J6KOF44CC6K+35omn6KGMOiBwaXAgaW5zdGFsbCB2b3Nr44CC5Y6f5ZugOiAiICsgc3RyKGV4YyksCiAgICAgICAgICAgICkKICAgICAgICBpZiBzZWxmLl9yZXNvbHZlX21vZGVsX3BhdGgoKSBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4gKEZhbHNlLCBtb2RlbF9oaW50KCkpCiAgICAgICAgcmV0dXJuIChUcnVlLCAiIikKCiAgICBkZWYgX2Vuc3VyZV9tb2RlbChzZWxmKSAtPiBvYmplY3QgfCBOb25lOgogICAgICAgIGlmIHNlbGYuX21vZGVsIGlzIG5vdCBOb25lOgogICAgICAgICAgICByZXR1cm4gc2VsZi5fbW9kZWwKICAgICAgICBwYXRoID0gc2VsZi5fcmVzb2x2ZV9tb2RlbF9wYXRoKCkKICAgICAgICBpZiBwYXRoIGlzIE5vbmU6CiAgICAgICAgICAgIHJldHVybiBOb25lCiAgICAgICAgdHJ5OgogICAgICAgICAgICBmcm9tIHZvc2sgaW1wb3J0IE1vZGVsLCBTZXRMb2dMZXZlbCAgIyBub3FhOiBQTEMwNDE1CgogICAgICAgICAgICBTZXRMb2dMZXZlbCgtMSkKICAgICAgICAgICAgc2VsZi5fbW9kZWwgPSBNb2RlbChzdHIocGF0aCkpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgc2VsZi5fbW9kZWwgPSBOb25lCiAgICAgICAgcmV0dXJuIHNlbGYuX21vZGVsCgogICAgZGVmIF9lbnN1cmVfcmVjb2duaXplcihzZWxmLCBzYW1wbGVfcmF0ZTogaW50KSAtPiBvYmplY3QgfCBOb25lOgogICAgICAgIG1vZGVsID0gc2VsZi5fZW5zdXJlX21vZGVsKCkKICAgICAgICBpZiBtb2RlbCBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4gTm9uZQogICAgICAgIGlmIHNlbGYuX3JlY29nbml6ZXIgaXMgTm9uZSBvciBzZWxmLl9yZWNvZ25pemVyX3JhdGUgIT0gc2FtcGxlX3JhdGU6CiAgICAgICAgICAgIHRyeToKICAgICAgICAgICAgICAgIGZyb20gdm9zayBpbXBvcnQgS2FsZGlSZWNvZ25pemVyICAjIG5vcWE6IFBMQzA0MTUKCiAgICAgICAgICAgICAgICBzZWxmLl9yZWNvZ25pemVyID0gS2FsZGlSZWNvZ25pemVyKG1vZGVsLCBzYW1wbGVfcmF0ZSkKICAgICAgICAgICAgICAgIHNlbGYuX3JlY29nbml6ZXJfcmF0ZSA9IHNhbXBsZV9yYXRlCiAgICAgICAgICAgICAgICBzZWxmLl9mZWRfc2FtcGxlcyA9IDAKICAgICAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgICAgIHNlbGYuX3JlY29nbml6ZXIgPSBOb25lCiAgICAgICAgcmV0dXJuIHNlbGYuX3JlY29nbml6ZXIKCiAgICBkZWYgcmVzZXQoc2VsZikgLT4gTm9uZToKICAgICAgICAiIiLkuIDlj6Xor53nu5PmnZ8v5paw5LiA5Y+l6K+d5byA5aeL77ya5Lii5o6J5pen6K+G5Yir5Zmo77yM6YG/5YWN5oqK5Lik5q616Z+z6aKR5o6l5Zyo5LiA6LW344CCIiIiCiAgICAgICAgc2VsZi5fcmVjb2duaXplciA9IE5vbmUKICAgICAgICBzZWxmLl9mZWRfc2FtcGxlcyA9IDAKCiAgICBkZWYgX2ZlZWRfbmV3KHNlbGYsIHBjbTogU2VxdWVuY2VbZmxvYXRdLCBzYW1wbGVfcmF0ZTogaW50KSAtPiBvYmplY3QgfCBOb25lOgogICAgICAgICIiIuWPquWWguaWsOmfs+mike+8m+iwg+eUqOaWueS8oOWFpeeahOWni+e7iOaYr+WQjOS4gOWPpeivneeahOe0r+iuoSBQQ03jgIIiIiIKICAgICAgICByZWNvZ25pemVyID0gc2VsZi5fZW5zdXJlX3JlY29nbml6ZXIoc2FtcGxlX3JhdGUpCiAgICAgICAgaWYgcmVjb2duaXplciBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4gTm9uZQogICAgICAgIGxlbmd0aCA9IGxlbihwY20pCiAgICAgICAgaWYgbGVuZ3RoIDwgc2VsZi5fZmVkX3NhbXBsZXM6CiAgICAgICAgICAgICMg6LCD55So5pa55o2i5LqG5paw55qE5LiA5Y+l6K+d77yIUENNIOWPmOefre+8ie+8jOiHquWKqOmHjeW8gOivhuWIq+WZqOOAggogICAgICAgICAgICBzZWxmLnJlc2V0KCkKICAgICAgICAgICAgcmVjb2duaXplciA9IHNlbGYuX2Vuc3VyZV9yZWNvZ25pemVyKHNhbXBsZV9yYXRlKQogICAgICAgICAgICBpZiByZWNvZ25pemVyIGlzIE5vbmU6CiAgICAgICAgICAgICAgICByZXR1cm4gTm9uZQogICAgICAgIGlmIGxlbmd0aCA+IHNlbGYuX2ZlZF9zYW1wbGVzOgogICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICByZWNvZ25pemVyLkFjY2VwdFdhdmVmb3JtKHRvX2ludDE2X2J5dGVzKHBjbVtzZWxmLl9mZWRfc2FtcGxlcyA6IGxlbmd0aF0pKQogICAgICAgICAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgICAgICAgICAgcmV0dXJuIE5vbmUKICAgICAgICAgICAgc2VsZi5fZmVkX3NhbXBsZXMgPSBsZW5ndGgKICAgICAgICByZXR1cm4gcmVjb2duaXplcgoKICAgIGRlZiB0cmFuc2NyaWJlX3NlZ21lbnQoc2VsZiwgcGNtOiBTZXF1ZW5jZVtmbG9hdF0sIHNhbXBsZV9yYXRlOiBpbnQgPSAxNjAwMCkgLT4gc3RyOgogICAgICAgIGltcG9ydCBqc29uICAjIG5vcWE6IFBMQzA0MTUKCiAgICAgICAgcmVjb2duaXplciA9IHNlbGYuX2ZlZWRfbmV3KHBjbSwgc2FtcGxlX3JhdGUpCiAgICAgICAgaWYgcmVjb2duaXplciBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4gIiIKICAgICAgICB0cnk6CiAgICAgICAgICAgIHJlc3VsdCA9IGpzb24ubG9hZHMocmVjb2duaXplci5GaW5hbFJlc3VsdCgpKQogICAgICAgICAgICByZXR1cm4gbm9ybWFsaXplX2Nqa19zcGFjaW5nKHN0cihyZXN1bHQuZ2V0KCJ0ZXh0IiwgIiIpKSkKICAgICAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgICAgICByZXR1cm4gIiIKICAgICAgICBmaW5hbGx5OgogICAgICAgICAgICBzZWxmLnJlc2V0KCkKCiAgICBkZWYgcGFydGlhbChzZWxmLCBwY206IFNlcXVlbmNlW2Zsb2F0XSwgc2FtcGxlX3JhdGU6IGludCA9IDE2MDAwKSAtPiBzdHI6CiAgICAgICAgaW1wb3J0IGpzb24gICMgbm9xYTogUExDMDQxNQoKICAgICAgICByZWNvZ25pemVyID0gc2VsZi5fZmVlZF9uZXcocGNtLCBzYW1wbGVfcmF0ZSkKICAgICAgICBpZiByZWNvZ25pemVyIGlzIE5vbmU6CiAgICAgICAgICAgIHJldHVybiAiIgogICAgICAgIHRyeToKICAgICAgICAgICAgcmVzdWx0ID0ganNvbi5sb2FkcyhyZWNvZ25pemVyLlBhcnRpYWxSZXN1bHQoKSkKICAgICAgICAgICAgcmV0dXJuIG5vcm1hbGl6ZV9jamtfc3BhY2luZyhzdHIocmVzdWx0LmdldCgicGFydGlhbCIsICIiKSkpCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgcmV0dXJuICIiCgoKZGVmIGNyZWF0ZV9kZWZhdWx0X2JhY2tlbmQocHJlZmVyOiBzdHIgfCBOb25lID0gTm9uZSkgLT4gQVNSQmFja2VuZCB8IE5vbmU6CiAgICAiIiLmjInkvJjlhYjnuqfmjqLmtYvlj6/nlKjlkI7nq6/vvJvpg73kuI3lj6/nlKjml7bov5Tlm54gYGBOb25lYGDjgIIKCiAgICBgYHByZWZlcmBgOiBgYCJ2b3NrImBgIHwgYGAid2hpc3BlciJgYO+8jOm7mOiupOWFiCB2b3Nr77yI5L2T56ev5bCP44CB5rWB5byP5aW977yJ5ZCOIHdoaXNwZXLjgIIKICAgICIiIgogICAgYmFja2VuZCwgX3JlYXNvbiA9IHByb2JlX2FzcihwcmVmZXIpCiAgICByZXR1cm4gYmFja2VuZAoKCmRlZiBwcm9iZV9hc3IocHJlZmVyOiBzdHIgfCBOb25lID0gTm9uZSkgLT4gdHVwbGVbQVNSQmFja2VuZCB8IE5vbmUsIHN0cl06CiAgICAiIiLmjqLmtYvlj6/nlKjlkI7nq6/lubbov5Tlm54gYGAo5ZCO56uvLCDkuI3lj6/nlKjljp/lm6ApYGDjgIIKCiAgICDljp/lm6DmlofmnKzljIXlkKsqKuWPr+aTjeS9nOaMh+W8lSoq77yI5Y675ZOq5LiL6L2944CB5pS+5ZOq5Liq55uu5b2V77yJ77yM5Y+v55u05o6l5bGV56S657uZ55So5oi344CCCiAgICAiIiIKICAgIGlmIHByZWZlciA9PSAid2hpc3BlciI6CiAgICAgICAgY2FuZGlkYXRlczogdHVwbGVbQVNSQmFja2VuZCwgLi4uXSA9IChXaGlzcGVyQmFja2VuZCgpLCBWb3NrQmFja2VuZCgpKQogICAgZWxpZiBwcmVmZXIgPT0gInZvc2siOgogICAgICAgIGNhbmRpZGF0ZXMgPSAoVm9za0JhY2tlbmQoKSwgV2hpc3BlckJhY2tlbmQoKSkKICAgIGVsc2U6CiAgICAgICAgY2FuZGlkYXRlcyA9IChWb3NrQmFja2VuZCgpLCBXaGlzcGVyQmFja2VuZCgpKQoKICAgIHJlYXNvbnM6IGxpc3Rbc3RyXSA9IFtdCiAgICBmb3IgYmFja2VuZCBpbiBjYW5kaWRhdGVzOgogICAgICAgIG9rLCByZWFzb24gPSBiYWNrZW5kLmlzX2F2YWlsYWJsZSgpCiAgICAgICAgaWYgb2s6CiAgICAgICAgICAgIHJldHVybiBiYWNrZW5kLCAiIgogICAgICAgIHJlYXNvbnMuYXBwZW5kKHJlYXNvbikKICAgIGRldGFpbCA9ICLvvJsiLmpvaW4ociBmb3IgciBpbiByZWFzb25zIGlmIHIpCiAgICByZXR1cm4gTm9uZSwgZGV0YWlsIG9yIG1vZGVsX2hpbnQoKQoKCl9fYWxsX18gPSBbCiAgICAiQVNSQmFja2VuZCIsCiAgICAiQVNSRXJyb3IiLAogICAgIldoaXNwZXJCYWNrZW5kIiwKICAgICJWb3NrQmFja2VuZCIsCiAgICAiY3JlYXRlX2RlZmF1bHRfYmFja2VuZCIsCiAgICAicHJvYmVfYXNyIiwKICAgICJtb2RlbF9oaW50IiwKICAgICJhc3JfbW9kZWxfZGlyIiwKICAgICJhc3JfbW9kZWxfZGlycyIsCiAgICAibm9ybWFsaXplX2Nqa19zcGFjaW5nIiwKICAgICJXSElTUEVSX01PREVMIiwKICAgICJWT1NLX01PREVMX1VSTCIsCiAgICAiRU5WX01PREVMX0RJUiIsCl0=
+"""识别后端抽象。
+
+* ``WhisperBackend``：faster-whisper（CTranslate2），模型 small，zh/en 自动。
+* ``VoskBackend``：轻量离线备选，需要本地模型目录。
+* 两者全部 **懒加载**：依赖缺失绝不影响模块 import；
+  ``is_available()`` 返回 ``(bool, 原因)``，原因中包含安装/下载指引。
+* 任何后端异常都转换为空文本/错误说明，**绝不抛异常给 UI**。
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Protocol, Sequence, runtime_checkable
+
+from nexus_ai.core.config import CACHE_DIR_NAME, default_data_dir, get_app_paths
+
+from .audio_utils import to_int16_bytes
+
+WHISPER_MODEL = "small"
+VOSK_MODEL_URL = "https://alphacephei.com/vosk/models"
+
+#: 显式指定模型目录的环境变量（便携部署 / 特殊路径）
+ENV_MODEL_DIR = "NEXUS_ASR_MODEL_DIR"
+
+
+def asr_model_dir() -> Path:
+    """ASR 模型目录（当前数据目录下）。"""
+    return get_app_paths().cache_dir / "models" / "asr"
+
+
+def asr_model_dirs() -> tuple[Path, ...]:
+    """模型目录的**查找顺序**。
+
+    模型是**共享资产**（几十 MB 的下载物），不应该只跟着当前数据目录走：
+    测试用 ``NEXUS_AI_HOME`` 隔离出临时目录后，那里当然没有模型，
+    "真实引擎联调"就会误判成"没装引擎"。所以顺序是：
+
+    1. ``NEXUS_ASR_MODEL_DIR`` 显式指定；
+    2. 当前数据目录下的模型目录；
+    3. **默认用户目录**下的模型目录（忽略 ``NEXUS_AI_HOME``）。
+    """
+    dirs: list[Path] = []
+    env_dir = os.environ.get(ENV_MODEL_DIR)
+    if env_dir:
+        dirs.append(Path(env_dir).expanduser())
+    dirs.append(asr_model_dir())
+    shared = default_data_dir() / CACHE_DIR_NAME / "models" / "asr"
+    if shared not in dirs:
+        dirs.append(shared)
+    return tuple(dirs)
+
+
+def model_hint() -> str:
+    """模型缺失时给用户的可操作指引（去哪下载、放哪个目录）。"""
+    target = asr_model_dir()
+    return (
+        "未找到语音识别模型。请把 Vosk 中文模型从 "
+        f"{VOSK_MODEL_URL} 下载并解压到 {target}，"
+        f"或执行 pip install faster-whisper 由程序自动下载到 {target / 'whisper'}。"
+    )
+
+
+class ASRError(RuntimeError):
+    """识别失败（携带面向用户/日志的说明，不含堆栈）。"""
+
+
+#: 中日韩表意文字的码点区间（用于去掉词间空格）
+_CJK_RANGES: tuple[tuple[int, int], ...] = (
+    (0x3400, 0x4DBF),   # 扩展 A
+    (0x4E00, 0x9FFF),   # 基本区
+    (0xF900, 0xFAFF),   # 兼容表意文字
+    (0x20000, 0x2A6DF),  # 扩展 B
+)
+
+
+def _is_cjk(char: str) -> bool:
+    """是否是中日韩表意文字。"""
+    code = ord(char)
+    return any(low <= code <= high for low, high in _CJK_RANGES)
+
+
+def normalize_cjk_spacing(text: str) -> str:
+    """去掉中文之间的空格。
+
+    Vosk 的中文输出是**按词切分**的（"今晚 的 星空 像是 …"），
+    直接填进输入框会很别扭。这里只在两边都是中日韩字符时删空格，
+    英文单词之间的空格保持不动。
+    """
+    if not text:
+        return ""
+    out: list[str] = []
+    for index, char in enumerate(text):
+        if char == " " and 0 < index < len(text) - 1:
+            if _is_cjk(text[index - 1]) and _is_cjk(text[index + 1]):
+                continue
+        out.append(char)
+    return "".join(out).strip()
+
+
+@runtime_checkable
+class ASRBackend(Protocol):
+    """识别后端最小契约。实现必须线程安全（同一实例只被一个流水线线程调用）。"""
+
+    name: str
+
+    def is_available(self) -> tuple[bool, str]:
+        """返回 ``(是否可用, 面向用户的原因/指引)``。"""
+        ...
+
+    def transcribe_segment(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        """识别一段完整语句。失败返回空串（不抛异常）。"""
+        ...
+
+    def partial(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        """增量识别（正在说话时的中间结果）。默认退化为整段识别。"""
+        ...
+
+
+class WhisperBackend:
+    """faster-whisper 后端（lazy import，模型首次使用时自动下载）。"""
+
+    name = "faster-whisper"
+
+    def __init__(self, model_size: str = WHISPER_MODEL, device: str = "cpu") -> None:
+        self._model_size = model_size
+        self._device = device
+        self._model: object | None = None
+        self._load_failed = False
+        self._download_root = asr_model_dir() / "whisper"
+
+    def is_available(self) -> tuple[bool, str]:
+        try:
+            import faster_whisper  # noqa: F401, PLC0415
+        except Exception as exc:
+            return (
+                False,
+                "ASR 后端 faster-whisper 未安装。请执行: "
+                "pip install faster-whisper （首次使用会自动下载 "
+                f"{self._model_size} 模型到 {self._download_root}）。原因: {exc}",
+            )
+        if self._load_failed:
+            return (False, "faster-whisper 模型加载失败，请检查磁盘空间与网络后重试")
+        return (True, "")
+
+    def _ensure_model(self) -> object | None:
+        if self._model is not None or self._load_failed:
+            return self._model
+        try:
+            from faster_whisper import WhisperModel  # noqa: PLC0415
+
+            self._download_root.mkdir(parents=True, exist_ok=True)
+            self._model = WhisperModel(
+                self._model_size,
+                device=self._device,
+                compute_type="int8",
+                download_root=str(self._download_root),
+            )
+        except Exception:
+            self._load_failed = True
+            self._model = None
+        return self._model
+
+    def transcribe_segment(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        model = self._ensure_model()
+        if model is None:
+            return ""
+        try:
+            segments, _info = model.transcribe(
+                list(pcm),
+                language=None,  # zh / en 自动
+                beam_size=1,
+                vad_filter=False,
+                condition_on_previous_text=False,
+            )
+            return "".join(segment.text for segment in segments).strip()
+        except Exception:
+            return ""
+
+    def partial(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        return self.transcribe_segment(pcm, sample_rate)
+
+
+class VoskBackend:
+    """Vosk 后端（流式 partial 友好），需要本地模型目录。"""
+
+    name = "vosk"
+
+    def __init__(self, model_path: str | Path | None = None) -> None:
+        if model_path is None:
+            model_path = os.environ.get("NEXUS_VOSK_MODEL") or str(
+                asr_model_dir() / "vosk-model-small-cn"
+            )
+        self._model_path = Path(model_path)
+        self._model: object | None = None
+        #: 一句话内复用同一个 KaldiRecognizer；只把新增音频喂进去。
+        #: 之前每次 partial 都新建识别器并重放整段音频，长句会越来越慢。
+        self._recognizer: object | None = None
+        self._fed_samples = 0
+        self._recognizer_rate = 16000
+
+    def _resolve_model_path(self) -> Path | None:
+        """找到实际的模型目录。
+
+        用户下载的版本目录名可能带版本号（``vosk-model-small-cn-0.22``），
+        所以除了约定的名字，再在各个模型目录里找任意 ``vosk-model*`` 子目录。
+        """
+        if self._model_path.is_dir():
+            return self._model_path
+        for root in asr_model_dirs():
+            try:
+                for child in sorted(root.glob("vosk-model*")):
+                    if child.is_dir():
+                        return child
+            except Exception:  # noqa: BLE001 - 目录不可读就当没有
+                continue
+        return None
+
+    def is_available(self) -> tuple[bool, str]:
+        try:
+            import vosk  # noqa: F401, PLC0415
+        except Exception as exc:
+            return (
+                False,
+                "ASR 后端 vosk 未安装。请执行: pip install vosk。原因: " + str(exc),
+            )
+        if self._resolve_model_path() is None:
+            return (False, model_hint())
+        return (True, "")
+
+    def _ensure_model(self) -> object | None:
+        if self._model is not None:
+            return self._model
+        path = self._resolve_model_path()
+        if path is None:
+            return None
+        try:
+            from vosk import Model, SetLogLevel  # noqa: PLC0415
+
+            SetLogLevel(-1)
+            self._model = Model(str(path))
+        except Exception:
+            self._model = None
+        return self._model
+
+    def _ensure_recognizer(self, sample_rate: int) -> object | None:
+        model = self._ensure_model()
+        if model is None:
+            return None
+        if self._recognizer is None or self._recognizer_rate != sample_rate:
+            try:
+                from vosk import KaldiRecognizer  # noqa: PLC0415
+
+                self._recognizer = KaldiRecognizer(model, sample_rate)
+                self._recognizer_rate = sample_rate
+                self._fed_samples = 0
+            except Exception:
+                self._recognizer = None
+        return self._recognizer
+
+    def reset(self) -> None:
+        """一句话结束/新一句话开始：丢掉旧识别器，避免把两段音频接在一起。"""
+        self._recognizer = None
+        self._fed_samples = 0
+
+    def _feed_new(self, pcm: Sequence[float], sample_rate: int) -> object | None:
+        """只喂新音频；调用方传入的始终是同一句话的累计 PCM。"""
+        recognizer = self._ensure_recognizer(sample_rate)
+        if recognizer is None:
+            return None
+        length = len(pcm)
+        if length < self._fed_samples:
+            # 调用方换了新的一句话（PCM 变短），自动重开识别器。
+            self.reset()
+            recognizer = self._ensure_recognizer(sample_rate)
+            if recognizer is None:
+                return None
+        if length > self._fed_samples:
+            try:
+                recognizer.AcceptWaveform(to_int16_bytes(pcm[self._fed_samples : length]))
+            except Exception:
+                return None
+            self._fed_samples = length
+        return recognizer
+
+    def transcribe_segment(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        import json  # noqa: PLC0415
+
+        recognizer = self._feed_new(pcm, sample_rate)
+        if recognizer is None:
+            return ""
+        try:
+            result = json.loads(recognizer.FinalResult())
+            return normalize_cjk_spacing(str(result.get("text", "")))
+        except Exception:
+            return ""
+        finally:
+            self.reset()
+
+    def partial(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        import json  # noqa: PLC0415
+
+        recognizer = self._feed_new(pcm, sample_rate)
+        if recognizer is None:
+            return ""
+        try:
+            result = json.loads(recognizer.PartialResult())
+            return normalize_cjk_spacing(str(result.get("partial", "")))
+        except Exception:
+            return ""
+
+
+def create_default_backend(prefer: str | None = None) -> ASRBackend | None:
+    """按优先级探测可用后端；都不可用时返回 ``None``。
+
+    ``prefer``: ``"vosk"`` | ``"whisper"``，默认先 vosk（体积小、流式好）后 whisper。
+    """
+    backend, _reason = probe_asr(prefer)
+    return backend
+
+
+def probe_asr(prefer: str | None = None) -> tuple[ASRBackend | None, str]:
+    """探测可用后端并返回 ``(后端, 不可用原因)``。
+
+    原因文本包含**可操作指引**（去哪下载、放哪个目录），可直接展示给用户。
+    """
+    if prefer == "whisper":
+        candidates: tuple[ASRBackend, ...] = (WhisperBackend(), VoskBackend())
+    elif prefer == "vosk":
+        candidates = (VoskBackend(), WhisperBackend())
+    else:
+        candidates = (VoskBackend(), WhisperBackend())
+
+    reasons: list[str] = []
+    for backend in candidates:
+        ok, reason = backend.is_available()
+        if ok:
+            return backend, ""
+        reasons.append(reason)
+    detail = "；".join(r for r in reasons if r)
+    return None, detail or model_hint()
+
+
+__all__ = [
+    "ASRBackend",
+    "ASRError",
+    "WhisperBackend",
+    "VoskBackend",
+    "create_default_backend",
+    "probe_asr",
+    "model_hint",
+    "asr_model_dir",
+    "asr_model_dirs",
+    "normalize_cjk_spacing",
+    "WHISPER_MODEL",
+    "VOSK_MODEL_URL",
+    "ENV_MODEL_DIR",
+]

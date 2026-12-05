@@ -1,1 +1,22 @@
-W3BhY2thZ2VdCm5hbWUgPSAibmV4dXMtYWkiCnZlcnNpb24gPSAiMC41LjIiCmRlc2NyaXB0aW9uID0gIlpGIEFJIGRlc2t0b3Agc2hlbGwiCmVkaXRpb24gPSAiMjAyMSIKcnVzdC12ZXJzaW9uID0gIjEuNzciCgpbYnVpbGQtZGVwZW5kZW5jaWVzXQp0YXVyaS1idWlsZCA9IHsgdmVyc2lvbiA9ICIyIiwgZmVhdHVyZXMgPSBbXSB9CgpbZGVwZW5kZW5jaWVzXQp0YXVyaSA9IHsgdmVyc2lvbiA9ICIyIiwgZmVhdHVyZXMgPSBbXSB9CnNlcmRlID0geyB2ZXJzaW9uID0gIjEiLCBmZWF0dXJlcyA9IFsiZGVyaXZlIl0gfQpzZXJkZV9qc29uID0gIjEiCgpbcHJvZmlsZS5yZWxlYXNlXQpvcHQtbGV2ZWwgPSAicyIKbHRvID0gdHJ1ZQpzdHJpcCA9IHRydWUKCgo=
+[package]
+name = "nexus-ai"
+version = "0.5.2"
+description = "ZF AI desktop shell"
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+
+
+

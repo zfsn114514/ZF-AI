@@ -1,1 +1,6 @@
-PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxjb2xvciBuYW1lPSJiZyI+I0ZGMEYxNDFDPC9jb2xvcj4KICAgIDxjb2xvciBuYW1lPSJhY2NlbnQiPiNGRkE3OEJGQTwvY29sb3I+CiAgICA8Y29sb3IgbmFtZT0idGV4dCI+I0ZGRjRGMUY4PC9jb2xvcj4KPC9yZXNvdXJjZXM+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0F141C</color>
+    <color name="accent">#FFA78BFA</color>
+    <color name="text">#FFF4F1F8</color>
+</resources>

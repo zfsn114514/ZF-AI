@@ -1,1 +1,280 @@
-cGFja2FnZSBjb20uemZhaS5jaGF0OwoKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db250ZXh0OwppbXBvcnQgYW5kcm9pZC5jb250ZW50LnJlcy5Db2xvclN0YXRlTGlzdDsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuZHJhd2FibGUuR3JhZGllbnREcmF3YWJsZTsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuZHJhd2FibGUuUmlwcGxlRHJhd2FibGU7CmltcG9ydCBhbmRyb2lkLm9zLkJ1aWxkOwppbXBvcnQgYW5kcm9pZC50ZXh0Lkh0bWw7CmltcG9ydCBhbmRyb2lkLnV0aWwuVHlwZWRWYWx1ZTsKaW1wb3J0IGFuZHJvaWQudmlldy5HcmF2aXR5OwppbXBvcnQgYW5kcm9pZC52aWV3LlZpZXc7CmltcG9ydCBhbmRyb2lkLnZpZXcuVmlld0dyb3VwOwppbXBvcnQgYW5kcm9pZC53aWRnZXQuSW1hZ2VWaWV3OwppbXBvcnQgYW5kcm9pZC53aWRnZXQuTGluZWFyTGF5b3V0OwppbXBvcnQgYW5kcm9pZC53aWRnZXQuVGV4dFZpZXc7CgovKiog6aKc6Imy44CB5bC65a+444CB5ZyG6KeS5LiO5Z+656GA5o6n5Lu255qE57uf5LiA5Ye65aSE77yM5L+d6K+B5Zub5Liq6aG16Z2i6ZW/5b6X5YOP5ZCM5LiA5Liq6L2v5Lu244CCICovCnB1YmxpYyBmaW5hbCBjbGFzcyBVaSB7CgogICAgLyoqIOW6le+8muavlOahjOmdouerr+WGjea3seS4gOaho++8jOiuqee0q+iJsuS4iuWOu+abtOS6ruOAgiAqLwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgQkcgPSAweEZGMEYxNDFDOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgU1VSRkFDRSA9IDB4RkYxNjFEMjg7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIGludCBTVVJGQUNFMiA9IDB4RkYxRTI3MzU7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIGludCBCT1JERVIgPSAweEZGMkEzNDQ0OwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgVEVYVCA9IDB4RkZGNEYxRjg7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIGludCBNVVRFRCA9IDB4RkY5Qzk1QUM7CiAgICBwdWJsaWMgc3RhdGljIGZpbmFsIGludCBBQ0NFTlQgPSAweEZGQTc4QkZBOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgQUNDRU5UX0RFRVAgPSAweEZGN0M1Q0UwOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgVVNFUl9CVUJCTEUgPSAweEZGNkQ0Q0QxOwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgREFOR0VSID0gMHhGRkYwOEI5MTsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgaW50IE9LID0gMHhGRjZGQ0Y5NzsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgaW50IE9OX0FDQ0VOVCA9IDB4RkYxMjE2MUY7CgogICAgLyoqIOWTgeeJjOa4kOWPmO+8jOW+veagh+OAgeWPkemAgemUruOAgeiHquW3seawlOazoeWFseeUqOOAgiAqLwogICAgcHVibGljIHN0YXRpYyBmaW5hbCBpbnQgR1JBRF9BID0gMHhGRjhCNUNGNjsKICAgIHB1YmxpYyBzdGF0aWMgZmluYWwgaW50IEdSQURfQiA9IDB4RkZDNEI1RkQ7CgogICAgcHJpdmF0ZSBVaSgpIHsKICAgIH0KCiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAgIC8vIOWwuuWvuOS4juW9oueKtgogICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgICBwdWJsaWMgc3RhdGljIGludCBkcChDb250ZXh0IGMsIGZsb2F0IHYpIHsKICAgICAgICByZXR1cm4gKGludCkgKHYgKiBjLmdldFJlc291cmNlcygpLmdldERpc3BsYXlNZXRyaWNzKCkuZGVuc2l0eSArIDAuNWYpOwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgR3JhZGllbnREcmF3YWJsZSByb3VuZChpbnQgZmlsbCwgZmxvYXQgcmFkaXVzRHAsIENvbnRleHQgYykgewogICAgICAgIEdyYWRpZW50RHJhd2FibGUgZCA9IG5ldyBHcmFkaWVudERyYXdhYmxlKCk7CiAgICAgICAgZC5zZXRDb2xvcihmaWxsKTsKICAgICAgICBkLnNldENvcm5lclJhZGl1cyhkcChjLCByYWRpdXNEcCkpOwogICAgICAgIHJldHVybiBkOwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgR3JhZGllbnREcmF3YWJsZSByb3VuZChpbnQgZmlsbCwgZmxvYXQgcmFkaXVzRHAsIGludCBzdHJva2UsIGZsb2F0IHN0cm9rZURwLCBDb250ZXh0IGMpIHsKICAgICAgICBHcmFkaWVudERyYXdhYmxlIGQgPSByb3VuZChmaWxsLCByYWRpdXNEcCwgYyk7CiAgICAgICAgZC5zZXRTdHJva2UoTWF0aC5tYXgoMSwgZHAoYywgc3Ryb2tlRHApKSwgc3Ryb2tlKTsKICAgICAgICByZXR1cm4gZDsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIEdyYWRpZW50RHJhd2FibGUgY2lyY2xlKGludCBmaWxsKSB7CiAgICAgICAgR3JhZGllbnREcmF3YWJsZSBkID0gbmV3IEdyYWRpZW50RHJhd2FibGUoKTsKICAgICAgICBkLnNldFNoYXBlKEdyYWRpZW50RHJhd2FibGUuT1ZBTCk7CiAgICAgICAgZC5zZXRDb2xvcihmaWxsKTsKICAgICAgICByZXR1cm4gZDsKICAgIH0KCiAgICAvKiog5a+56KeS5riQ5Y+Y5ZyG6KeS5Z2X44CCICovCiAgICBwdWJsaWMgc3RhdGljIEdyYWRpZW50RHJhd2FibGUgZ3JhZChpbnQgZnJvbSwgaW50IHRvLCBmbG9hdCByYWRpdXNEcCwgQ29udGV4dCBjKSB7CiAgICAgICAgR3JhZGllbnREcmF3YWJsZSBkID0gbmV3IEdyYWRpZW50RHJhd2FibGUoCiAgICAgICAgICAgICAgICBHcmFkaWVudERyYXdhYmxlLk9yaWVudGF0aW9uLlRMX0JSLCBuZXcgaW50W117ZnJvbSwgdG99KTsKICAgICAgICBkLnNldENvcm5lclJhZGl1cyhkcChjLCByYWRpdXNEcCkpOwogICAgICAgIHJldHVybiBkOwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgR3JhZGllbnREcmF3YWJsZSBncmFkQ2lyY2xlKGludCBmcm9tLCBpbnQgdG8pIHsKICAgICAgICBHcmFkaWVudERyYXdhYmxlIGQgPSBuZXcgR3JhZGllbnREcmF3YWJsZSgKICAgICAgICAgICAgICAgIEdyYWRpZW50RHJhd2FibGUuT3JpZW50YXRpb24uVExfQlIsIG5ldyBpbnRbXXtmcm9tLCB0b30pOwogICAgICAgIGQuc2V0U2hhcGUoR3JhZGllbnREcmF3YWJsZS5PVkFMKTsKICAgICAgICByZXR1cm4gZDsKICAgIH0KCiAgICAvKioKICAgICAqIOWvueivneawlOazoe+8muWbm+inkuWIhuWIq+e7meWNiuW+hO+8jOmdoOi/keivtOivneS6uueahOmCo+inkuaUtuWwj++8jOeci+i1t+adpSLmnInmjIflkJEi44CCCiAgICAgKi8KICAgIHB1YmxpYyBzdGF0aWMgR3JhZGllbnREcmF3YWJsZSBidWJibGUoaW50IGZpbGwsIGludCBzdHJva2UsIGJvb2xlYW4gZ3JhZGllbnQsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGZsb2F0IHRsLCBmbG9hdCB0ciwgZmxvYXQgYnIsIGZsb2F0IGJsLCBDb250ZXh0IGMpIHsKICAgICAgICBHcmFkaWVudERyYXdhYmxlIGQgPSBncmFkaWVudAogICAgICAgICAgICAgICAgPyBuZXcgR3JhZGllbnREcmF3YWJsZShHcmFkaWVudERyYXdhYmxlLk9yaWVudGF0aW9uLlRMX0JSLAogICAgICAgICAgICAgICAgbmV3IGludFtde0dSQURfQSwgMHhGRkI0OUJGNX0pCiAgICAgICAgICAgICAgICA6IG5ldyBHcmFkaWVudERyYXdhYmxlKCk7CiAgICAgICAgaWYgKCFncmFkaWVudCkgZC5zZXRDb2xvcihmaWxsKTsKICAgICAgICBkLnNldENvcm5lclJhZGlpKG5ldyBmbG9hdFtdewogICAgICAgICAgICAgICAgZHAoYywgdGwpLCBkcChjLCB0bCksCiAgICAgICAgICAgICAgICBkcChjLCB0ciksIGRwKGMsIHRyKSwKICAgICAgICAgICAgICAgIGRwKGMsIGJyKSwgZHAoYywgYnIpLAogICAgICAgICAgICAgICAgZHAoYywgYmwpLCBkcChjLCBibCl9KTsKICAgICAgICBpZiAoc3Ryb2tlICE9IDApIGQuc2V0U3Ryb2tlKE1hdGgubWF4KDEsIGRwKGMsIDAuOGYpKSwgc3Ryb2tlKTsKICAgICAgICByZXR1cm4gZDsKICAgIH0KCiAgICAvKiog57uZ5bey5pyJ6IOM5pmv5Y+g5LiA5bGC5rC05rOi57q577yM5om+5LiN5Yiw5bCx6Z2Z6buY6Lez6L+H44CCICovCiAgICBwdWJsaWMgc3RhdGljIHZvaWQgcHJlc3NhYmxlKFZpZXcgdiwgaW50IG1hc2tDb2xvcikgewogICAgICAgIHYuc2V0Q2xpY2thYmxlKHRydWUpOwogICAgICAgIGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPCAyMSkgcmV0dXJuOwogICAgICAgIHRyeSB7CiAgICAgICAgICAgIHYuc2V0QmFja2dyb3VuZChuZXcgUmlwcGxlRHJhd2FibGUoCiAgICAgICAgICAgICAgICAgICAgQ29sb3JTdGF0ZUxpc3QudmFsdWVPZihtYXNrQ29sb3IpLCB2LmdldEJhY2tncm91bmQoKSwgbnVsbCkpOwogICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBpZ25vcmVkKSB7CiAgICAgICAgfQogICAgfQoKICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogICAgLy8g5o6n5Lu2CiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAgIHB1YmxpYyBzdGF0aWMgVGV4dFZpZXcgdGV4dChDb250ZXh0IGMsIENoYXJTZXF1ZW5jZSBzLCBpbnQgY29sb3IsIGZsb2F0IHNwLCBib29sZWFuIGJvbGQpIHsKICAgICAgICBUZXh0VmlldyB0ID0gbmV3IFRleHRWaWV3KGMpOwogICAgICAgIHQuc2V0VGV4dChzKTsKICAgICAgICB0LnNldFRleHRDb2xvcihjb2xvcik7CiAgICAgICAgdC5zZXRUZXh0U2l6ZShUeXBlZFZhbHVlLkNPTVBMRVhfVU5JVF9TUCwgc3ApOwogICAgICAgIGlmIChib2xkKSB0LnNldFR5cGVmYWNlKHQuZ2V0VHlwZWZhY2UoKSwgYW5kcm9pZC5ncmFwaGljcy5UeXBlZmFjZS5CT0xEKTsKICAgICAgICB0LnNldEJhY2tncm91bmRDb2xvcigweDAwMDAwMDAwKTsKICAgICAgICByZXR1cm4gdDsKICAgIH0KCiAgICAvKiog5b2T5oiQ5oyJ6ZKu55So55qEIFRleHRWaWV377ya5ZyG6KeS5a6e5b+D77yM54K55Ye75Yy66Laz5aSf5aSn44CCICovCiAgICBwdWJsaWMgc3RhdGljIFRleHRWaWV3IGJ1dHRvbihDb250ZXh0IGMsIFN0cmluZyBsYWJlbCwgaW50IGJnLCBpbnQgZmcsIGZsb2F0IHJhZGl1c0RwKSB7CiAgICAgICAgVGV4dFZpZXcgdCA9IHRleHQoYywgbGFiZWwsIGZnLCAxNCwgdHJ1ZSk7CiAgICAgICAgdC5zZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSKTsKICAgICAgICB0LnNldEJhY2tncm91bmQocm91bmQoYmcsIHJhZGl1c0RwLCBjKSk7CiAgICAgICAgdC5zZXRDbGlja2FibGUodHJ1ZSk7CiAgICAgICAgdC5zZXRQYWRkaW5nKGRwKGMsIDE2KSwgZHAoYywgMTApLCBkcChjLCAxNiksIGRwKGMsIDEwKSk7CiAgICAgICAgcmV0dXJuIHQ7CiAgICB9CgogICAgLyoqIOS4u+aMiemSru+8mue0q+a4kOWPmOOAgiAqLwogICAgcHVibGljIHN0YXRpYyBUZXh0VmlldyBwcmltYXJ5QnV0dG9uKENvbnRleHQgYywgU3RyaW5nIGxhYmVsKSB7CiAgICAgICAgVGV4dFZpZXcgdCA9IHRleHQoYywgbGFiZWwsIE9OX0FDQ0VOVCwgMTQsIHRydWUpOwogICAgICAgIHQuc2V0R3Jhdml0eShHcmF2aXR5LkNFTlRFUik7CiAgICAgICAgdC5zZXRCYWNrZ3JvdW5kKGdyYWQoR1JBRF9BLCBHUkFEX0IsIDEzLCBjKSk7CiAgICAgICAgdC5zZXRQYWRkaW5nKGRwKGMsIDE2KSwgZHAoYywgMTMpLCBkcChjLCAxNiksIGRwKGMsIDEzKSk7CiAgICAgICAgcHJlc3NhYmxlKHQsIDB4MzNGRkZGRkYpOwogICAgICAgIHJldHVybiB0OwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgVGV4dFZpZXcgZ2hvc3RCdXR0b24oQ29udGV4dCBjLCBTdHJpbmcgbGFiZWwpIHsKICAgICAgICBUZXh0VmlldyB0ID0gdGV4dChjLCBsYWJlbCwgTVVURUQsIDEzLCBmYWxzZSk7CiAgICAgICAgdC5zZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSKTsKICAgICAgICB0LnNldENsaWNrYWJsZSh0cnVlKTsKICAgICAgICB0LnNldFBhZGRpbmcoZHAoYywgMTIpLCBkcChjLCA4KSwgZHAoYywgMTIpLCBkcChjLCA4KSk7CiAgICAgICAgcmV0dXJuIHQ7CiAgICB9CgogICAgLyoqIOWwj+iDtuWbiuagh+etvu+8jOeUqOS6juaooeWei+WQjeOAgeeJiOacrOWPt+i/meexu+W8seS/oeaBr+OAgiAqLwogICAgcHVibGljIHN0YXRpYyBUZXh0VmlldyBwaWxsKENvbnRleHQgYywgU3RyaW5nIGxhYmVsLCBpbnQgZmcpIHsKICAgICAgICBUZXh0VmlldyB0ID0gdGV4dChjLCBsYWJlbCwgZmcsIDExLCBmYWxzZSk7CiAgICAgICAgdC5zZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSKTsKICAgICAgICB0LnNldFBhZGRpbmcoZHAoYywgOCksIGRwKGMsIDMpLCBkcChjLCA4KSwgZHAoYywgMykpOwogICAgICAgIHQuc2V0QmFja2dyb3VuZChyb3VuZChTVVJGQUNFMiwgOTksIGMpKTsKICAgICAgICByZXR1cm4gdDsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIEltYWdlVmlldyBpY29uKENvbnRleHQgYywgaW50IHJlcywgaW50IHRpbnQsIGZsb2F0IHNpemVEcCkgewogICAgICAgIEltYWdlVmlldyB2ID0gbmV3IEltYWdlVmlldyhjKTsKICAgICAgICB2LnNldEltYWdlUmVzb3VyY2UocmVzKTsKICAgICAgICB2LnNldENvbG9yRmlsdGVyKHRpbnQpOwogICAgICAgIGludCBzID0gZHAoYywgc2l6ZURwKTsKICAgICAgICB2LnNldExheW91dFBhcmFtcyhuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcyhzLCBzKSk7CiAgICAgICAgcmV0dXJuIHY7CiAgICB9CgogICAgLyoqIOWchuW9ouWbvuagh+aMiemSru+8muW6leiJsiArIOWxheS4reWbvuagh+OAgiAqLwogICAgcHVibGljIHN0YXRpYyBMaW5lYXJMYXlvdXQgaWNvbkJ1dHRvbihDb250ZXh0IGMsIGludCByZXMsIGludCB0aW50LCBpbnQgYmcsIGZsb2F0IHNpemVEcCwgZmxvYXQgaWNvbkRwKSB7CiAgICAgICAgTGluZWFyTGF5b3V0IGJveCA9IG5ldyBMaW5lYXJMYXlvdXQoYyk7CiAgICAgICAgYm94LnNldEdyYXZpdHkoR3Jhdml0eS5DRU5URVIpOwogICAgICAgIGludCBzID0gZHAoYywgc2l6ZURwKTsKICAgICAgICBib3guc2V0TGF5b3V0UGFyYW1zKG5ldyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zKHMsIHMpKTsKICAgICAgICBib3guc2V0QmFja2dyb3VuZChjaXJjbGUoYmcpKTsKICAgICAgICBib3guYWRkVmlldyhpY29uKGMsIHJlcywgdGludCwgaWNvbkRwKSk7CiAgICAgICAgcHJlc3NhYmxlKGJveCwgMHgzM0ZGRkZGRik7CiAgICAgICAgcmV0dXJuIGJveDsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIFZpZXcgZGl2aWRlcihDb250ZXh0IGMsIGludCBjb2xvcikgewogICAgICAgIFZpZXcgdiA9IG5ldyBWaWV3KGMpOwogICAgICAgIHYuc2V0QmFja2dyb3VuZENvbG9yKGNvbG9yKTsKICAgICAgICB2LnNldExheW91dFBhcmFtcyhuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcygKICAgICAgICAgICAgICAgIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuTUFUQ0hfUEFSRU5ULCBNYXRoLm1heCgxLCBkcChjLCAwLjdmKSkpKTsKICAgICAgICByZXR1cm4gdjsKICAgIH0KCiAgICAvKiog5ZCN5a2X6aaW5a2X5aS05YOP77ya5riQ5Y+Y5ZyGICsg5LiA5Liq5a2X44CCICovCiAgICBwdWJsaWMgc3RhdGljIFRleHRWaWV3IGF2YXRhcihDb250ZXh0IGMsIFN0cmluZyBuYW1lLCBpbnQgc2l6ZURwKSB7CiAgICAgICAgVGV4dFZpZXcgdCA9IHRleHQoYywgaW5pdGlhbChuYW1lKSwgMHhGRkVERTdGNiwgc2l6ZURwICogMC40ZiwgdHJ1ZSk7CiAgICAgICAgdC5zZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSKTsKICAgICAgICBpbnQgcyA9IGRwKGMsIHNpemVEcCk7CiAgICAgICAgdC5zZXRMYXlvdXRQYXJhbXMobmV3IExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMocywgcykpOwogICAgICAgIGludCBiYXNlID0gYXZhdGFyQ29sb3IobmFtZSk7CiAgICAgICAgdC5zZXRCYWNrZ3JvdW5kKGdyYWRDaXJjbGUoYmFzZSwgbWl4KGJhc2UsIDB4RkZDNEI1RkQsIDAuNDVmKSkpOwogICAgICAgIHJldHVybiB0OwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgaW50IG1peChpbnQgYSwgaW50IGIsIGZsb2F0IHJhdGlvKSB7CiAgICAgICAgaW50IGFyID0gKGEgPj4gMTYpICYgMHhGRiwgYWcgPSAoYSA+PiA4KSAmIDB4RkYsIGFiID0gYSAmIDB4RkY7CiAgICAgICAgaW50IGJyID0gKGIgPj4gMTYpICYgMHhGRiwgYmcgPSAoYiA+PiA4KSAmIDB4RkYsIGJiID0gYiAmIDB4RkY7CiAgICAgICAgaW50IHIgPSAoaW50KSAoYXIgKyAoYnIgLSBhcikgKiByYXRpbyk7CiAgICAgICAgaW50IGcgPSAoaW50KSAoYWcgKyAoYmcgLSBhZykgKiByYXRpbyk7CiAgICAgICAgaW50IGJsID0gKGludCkgKGFiICsgKGJiIC0gYWIpICogcmF0aW8pOwogICAgICAgIHJldHVybiAweEZGMDAwMDAwIHwgKHIgPDwgMTYpIHwgKGcgPDwgOCkgfCBibDsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIGludCBhbHBoYShpbnQgY29sb3IsIGZsb2F0IGEpIHsKICAgICAgICBpbnQgYWwgPSAoaW50KSAoKChjb2xvciA+PiAyNCkgJiAweEZGKSAqIGEpOwogICAgICAgIHJldHVybiAoYWwgPDwgMjQpIHwgKGNvbG9yICYgMHgwMEZGRkZGRik7CiAgICB9CgogICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgICAvLyDluIPlsYDlj4LmlbAKICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogICAgcHVibGljIHN0YXRpYyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zIGxwKGludCB3LCBpbnQgaCkgewogICAgICAgIHJldHVybiBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcyh3LCBoKTsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMgbHAoaW50IHcsIGludCBoLCBpbnQgdG9wRHAsIENvbnRleHQgYykgewogICAgICAgIExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMgcCA9IG5ldyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zKHcsIGgpOwogICAgICAgIHAudG9wTWFyZ2luID0gZHAoYywgdG9wRHApOwogICAgICAgIHJldHVybiBwOwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgTGluZWFyTGF5b3V0IGNvbHVtbihDb250ZXh0IGMpIHsKICAgICAgICBMaW5lYXJMYXlvdXQgbCA9IG5ldyBMaW5lYXJMYXlvdXQoYyk7CiAgICAgICAgbC5zZXRPcmllbnRhdGlvbihMaW5lYXJMYXlvdXQuVkVSVElDQUwpOwogICAgICAgIHJldHVybiBsOwogICAgfQoKICAgIHB1YmxpYyBzdGF0aWMgTGluZWFyTGF5b3V0IHJvdyhDb250ZXh0IGMpIHsKICAgICAgICBMaW5lYXJMYXlvdXQgbCA9IG5ldyBMaW5lYXJMYXlvdXQoYyk7CiAgICAgICAgbC5zZXRPcmllbnRhdGlvbihMaW5lYXJMYXlvdXQuSE9SSVpPTlRBTCk7CiAgICAgICAgbC5zZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSX1ZFUlRJQ0FMKTsKICAgICAgICByZXR1cm4gbDsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMgbWF0Y2hXcmFwKCkgewogICAgICAgIHJldHVybiBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcyhWaWV3R3JvdXAuTGF5b3V0UGFyYW1zLk1BVENIX1BBUkVOVCwKICAgICAgICAgICAgICAgIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuV1JBUF9DT05URU5UKTsKICAgIH0KCiAgICBwdWJsaWMgc3RhdGljIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMgbWF0Y2hNYXRjaCgpIHsKICAgICAgICByZXR1cm4gbmV3IExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMoVmlld0dyb3VwLkxheW91dFBhcmFtcy5NQVRDSF9QQVJFTlQsCiAgICAgICAgICAgICAgICBWaWV3R3JvdXAuTGF5b3V0UGFyYW1zLk1BVENIX1BBUkVOVCk7CiAgICB9CgogICAgQFN1cHByZXNzV2FybmluZ3MoImRlcHJlY2F0aW9uIikKICAgIHB1YmxpYyBzdGF0aWMgQ2hhclNlcXVlbmNlIGh0bWwoU3RyaW5nIHMpIHsKICAgICAgICBpZiAoQnVpbGQuVkVSU0lPTi5TREtfSU5UID49IDI0KSB7CiAgICAgICAgICAgIHJldHVybiBIdG1sLmZyb21IdG1sKHMsIEh0bWwuRlJPTV9IVE1MX01PREVfTEVHQUNZKTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIEh0bWwuZnJvbUh0bWwocyk7CiAgICB9CgogICAgLyoqIOWQjeWtl+mmluWtl++8jOeUqOS6juWchuW9ouWktOWDj+OAgiAqLwogICAgcHVibGljIHN0YXRpYyBTdHJpbmcgaW5pdGlhbChTdHJpbmcgbmFtZSkgewogICAgICAgIGlmIChuYW1lID09IG51bGwgfHwgbmFtZS50cmltKCkuaXNFbXB0eSgpKSByZXR1cm4gIloiOwogICAgICAgIFN0cmluZyB0ID0gbmFtZS50cmltKCk7CiAgICAgICAgcmV0dXJuIHQuc3Vic3RyaW5nKDAsIDEpOwogICAgfQoKICAgIC8qKiDnlLHlkI3lrZfnqLPlrprlnLDmtL7nlJ/kuIDkuKrlpLTlg4/popzoibLvvIzlkIzkuIDop5LoibLmr4/mrKHmiZPlvIDpg73kuIDmoLfjgIIgKi8KICAgIHB1YmxpYyBzdGF0aWMgaW50IGF2YXRhckNvbG9yKFN0cmluZyBzZWVkKSB7CiAgICAgICAgaW50W10gcGFsZXR0ZSA9IHsKICAgICAgICAgICAgICAgIDB4RkY3QzVDRTAsIDB4RkY4QTZCQjUsIDB4RkY0RThDOUEsIDB4RkY5QTVFOEMsCiAgICAgICAgICAgICAgICAweEZGNUE3RkM5LCAweEZGQjI1RTdBLCAweEZGNkI4RTdBLCAweEZGOUE3QkI1LAogICAgICAgIH07CiAgICAgICAgaW50IGggPSAwOwogICAgICAgIGlmIChzZWVkICE9IG51bGwpIHsKICAgICAgICAgICAgZm9yIChpbnQgaSA9IDA7IGkgPCBzZWVkLmxlbmd0aCgpOyBpKyspIGggPSBoICogMzEgKyBzZWVkLmNoYXJBdChpKTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHBhbGV0dGVbTWF0aC5hYnMoaCkgJSBwYWxldHRlLmxlbmd0aF07CiAgICB9Cn0=
+package com.zfai.chat;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
+import android.text.Html;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** 颜色、尺寸、圆角与基础控件的统一出处，保证四个页面长得像同一个软件。 */
+public final class Ui {
+
+    /** 底：比桌面端再深一档，让紫色上去更亮。 */
+    public static final int BG = 0xFF0F141C;
+    public static final int SURFACE = 0xFF161D28;
+    public static final int SURFACE2 = 0xFF1E2735;
+    public static final int BORDER = 0xFF2A3444;
+    public static final int TEXT = 0xFFF4F1F8;
+    public static final int MUTED = 0xFF9C95AC;
+    public static final int ACCENT = 0xFFA78BFA;
+    public static final int ACCENT_DEEP = 0xFF7C5CE0;
+    public static final int USER_BUBBLE = 0xFF6D4CD1;
+    public static final int DANGER = 0xFFF08B91;
+    public static final int OK = 0xFF6FCF97;
+    public static final int ON_ACCENT = 0xFF12161F;
+
+    /** 品牌渐变，徽标、发送键、自己气泡共用。 */
+    public static final int GRAD_A = 0xFF8B5CF6;
+    public static final int GRAD_B = 0xFFC4B5FD;
+
+    private Ui() {
+    }
+
+    // ------------------------------------------------------------------
+    // 尺寸与形状
+    // ------------------------------------------------------------------
+    public static int dp(Context c, float v) {
+        return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    public static GradientDrawable round(int fill, float radiusDp, Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(c, radiusDp));
+        return d;
+    }
+
+    public static GradientDrawable round(int fill, float radiusDp, int stroke, float strokeDp, Context c) {
+        GradientDrawable d = round(fill, radiusDp, c);
+        d.setStroke(Math.max(1, dp(c, strokeDp)), stroke);
+        return d;
+    }
+
+    public static GradientDrawable circle(int fill) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(fill);
+        return d;
+    }
+
+    /** 对角渐变圆角块。 */
+    public static GradientDrawable grad(int from, int to, float radiusDp, Context c) {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{from, to});
+        d.setCornerRadius(dp(c, radiusDp));
+        return d;
+    }
+
+    public static GradientDrawable gradCircle(int from, int to) {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{from, to});
+        d.setShape(GradientDrawable.OVAL);
+        return d;
+    }
+
+    /**
+     * 对话气泡：四角分别给半径，靠近说话人的那角收小，看起来"有指向"。
+     */
+    public static GradientDrawable bubble(int fill, int stroke, boolean gradient,
+                                          float tl, float tr, float br, float bl, Context c) {
+        GradientDrawable d = gradient
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{GRAD_A, 0xFFB49BF5})
+                : new GradientDrawable();
+        if (!gradient) d.setColor(fill);
+        d.setCornerRadii(new float[]{
+                dp(c, tl), dp(c, tl),
+                dp(c, tr), dp(c, tr),
+                dp(c, br), dp(c, br),
+                dp(c, bl), dp(c, bl)});
+        if (stroke != 0) d.setStroke(Math.max(1, dp(c, 0.8f)), stroke);
+        return d;
+    }
+
+    /** 给已有背景叠一层水波纹，找不到就静默跳过。 */
+    public static void pressable(View v, int maskColor) {
+        v.setClickable(true);
+        if (Build.VERSION.SDK_INT < 21) return;
+        try {
+            v.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(maskColor), v.getBackground(), null));
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 控件
+    // ------------------------------------------------------------------
+    public static TextView text(Context c, CharSequence s, int color, float sp, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextColor(color);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setBackgroundColor(0x00000000);
+        return t;
+    }
+
+    /** 当成按钮用的 TextView：圆角实心，点击区足够大。 */
+    public static TextView button(Context c, String label, int bg, int fg, float radiusDp) {
+        TextView t = text(c, label, fg, 14, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(round(bg, radiusDp, c));
+        t.setClickable(true);
+        t.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 10));
+        return t;
+    }
+
+    /** 主按钮：紫渐变。 */
+    public static TextView primaryButton(Context c, String label) {
+        TextView t = text(c, label, ON_ACCENT, 14, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(grad(GRAD_A, GRAD_B, 13, c));
+        t.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13));
+        pressable(t, 0x33FFFFFF);
+        return t;
+    }
+
+    public static TextView ghostButton(Context c, String label) {
+        TextView t = text(c, label, MUTED, 13, false);
+        t.setGravity(Gravity.CENTER);
+        t.setClickable(true);
+        t.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
+        return t;
+    }
+
+    /** 小胶囊标签，用于模型名、版本号这类弱信息。 */
+    public static TextView pill(Context c, String label, int fg) {
+        TextView t = text(c, label, fg, 11, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
+        t.setBackground(round(SURFACE2, 99, c));
+        return t;
+    }
+
+    public static ImageView icon(Context c, int res, int tint, float sizeDp) {
+        ImageView v = new ImageView(c);
+        v.setImageResource(res);
+        v.setColorFilter(tint);
+        int s = dp(c, sizeDp);
+        v.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        return v;
+    }
+
+    /** 圆形图标按钮：底色 + 居中图标。 */
+    public static LinearLayout iconButton(Context c, int res, int tint, int bg, float sizeDp, float iconDp) {
+        LinearLayout box = new LinearLayout(c);
+        box.setGravity(Gravity.CENTER);
+        int s = dp(c, sizeDp);
+        box.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        box.setBackground(circle(bg));
+        box.addView(icon(c, res, tint, iconDp));
+        pressable(box, 0x33FFFFFF);
+        return box;
+    }
+
+    public static View divider(Context c, int color) {
+        View v = new View(c);
+        v.setBackgroundColor(color);
+        v.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 0.7f))));
+        return v;
+    }
+
+    /** 名字首字头像：渐变圆 + 一个字。 */
+    public static TextView avatar(Context c, String name, int sizeDp) {
+        TextView t = text(c, initial(name), 0xFFEDE7F6, sizeDp * 0.4f, true);
+        t.setGravity(Gravity.CENTER);
+        int s = dp(c, sizeDp);
+        t.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        int base = avatarColor(name);
+        t.setBackground(gradCircle(base, mix(base, 0xFFC4B5FD, 0.45f)));
+        return t;
+    }
+
+    public static int mix(int a, int b, float ratio) {
+        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        int r = (int) (ar + (br - ar) * ratio);
+        int g = (int) (ag + (bg - ag) * ratio);
+        int bl = (int) (ab + (bb - ab) * ratio);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    public static int alpha(int color, float a) {
+        int al = (int) (((color >> 24) & 0xFF) * a);
+        return (al << 24) | (color & 0x00FFFFFF);
+    }
+
+    // ------------------------------------------------------------------
+    // 布局参数
+    // ------------------------------------------------------------------
+    public static LinearLayout.LayoutParams lp(int w, int h) {
+        return new LinearLayout.LayoutParams(w, h);
+    }
+
+    public static LinearLayout.LayoutParams lp(int w, int h, int topDp, Context c) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.topMargin = dp(c, topDp);
+        return p;
+    }
+
+    public static LinearLayout column(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    public static LinearLayout row(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    public static ViewGroup.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    public static ViewGroup.LayoutParams matchMatch() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static CharSequence html(String s) {
+        if (Build.VERSION.SDK_INT >= 24) {
+            return Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY);
+        }
+        return Html.fromHtml(s);
+    }
+
+    /** 名字首字，用于圆形头像。 */
+    public static String initial(String name) {
+        if (name == null || name.trim().isEmpty()) return "Z";
+        String t = name.trim();
+        return t.substring(0, 1);
+    }
+
+    /** 由名字稳定地派生一个头像颜色，同一角色每次打开都一样。 */
+    public static int avatarColor(String seed) {
+        int[] palette = {
+                0xFF7C5CE0, 0xFF8A6BB5, 0xFF4E8C9A, 0xFF9A5E8C,
+                0xFF5A7FC9, 0xFFB25E7A, 0xFF6B8E7A, 0xFF9A7BB5,
+        };
+        int h = 0;
+        if (seed != null) {
+            for (int i = 0; i < seed.length(); i++) h = h * 31 + seed.charAt(i);
+        }
+        return palette[Math.abs(h) % palette.length];
+    }
+}

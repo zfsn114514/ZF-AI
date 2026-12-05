@@ -1,1 +1,300 @@
-cGFja2FnZSBjb20uemZhaS5jaGF0OwoKaW1wb3J0IGFuZHJvaWQuYXBwLkFjdGl2aXR5OwppbXBvcnQgYW5kcm9pZC5hcHAuQWxlcnREaWFsb2c7CmltcG9ydCBhbmRyb2lkLmNvbnRlbnQuSW50ZW50OwppbXBvcnQgYW5kcm9pZC5jb250ZW50LnBtLlBhY2thZ2VNYW5hZ2VyOwppbXBvcnQgYW5kcm9pZC5vcy5CdW5kbGU7CmltcG9ydCBhbmRyb2lkLnNwZWVjaC5SZWNvZ25pemVySW50ZW50OwppbXBvcnQgYW5kcm9pZC52aWV3LkdyYXZpdHk7CmltcG9ydCBhbmRyb2lkLnZpZXcuVmlldzsKaW1wb3J0IGFuZHJvaWQudmlldy5WaWV3R3JvdXA7CmltcG9ydCBhbmRyb2lkLndpZGdldC5GcmFtZUxheW91dDsKaW1wb3J0IGFuZHJvaWQud2lkZ2V0LkxpbmVhckxheW91dDsKaW1wb3J0IGFuZHJvaWQud2lkZ2V0LlRleHRWaWV3OwppbXBvcnQgYW5kcm9pZC53aWRnZXQuVG9hc3Q7CgppbXBvcnQgamF2YS51dGlsLkFycmF5TGlzdDsKCi8qKgogKiDpobXpnaLlo7PvvJrlupXpg6jlm5vkuKrmoIfnrb7vvIjlr7nor50gLyDop5LoibIgLyDorrDlv4YgLyDorr7nva7vvInvvIzpobXpnaLluLjpqbvjgIHliIfmjaLlj6rmlLnlj6/op4HmgKfvvIwKICog6L+Z5qC35p2l5Zue5YiH5LiN5Lya5Lii5rua5Yqo5L2N572u5ZKM5q2j5Zyo55Sf5oiQ55qE5YaF5a6544CCCiAqLwpwdWJsaWMgY2xhc3MgTWFpbkFjdGl2aXR5IGV4dGVuZHMgQWN0aXZpdHkgaW1wbGVtZW50cyBDaGF0Vmlldy5Ib3N0IHsKCiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBpbnQgUkVRX1ZPSUNFID0gMzAwMTsKICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIGludCBSRVFfTUlDX1BFUk0gPSAzMDAyOwoKICAgIHB1YmxpYyBpbnRlcmZhY2UgVm9pY2VSZXN1bHQgewogICAgICAgIHZvaWQgb25UZXh0KFN0cmluZyB0ZXh0KTsKICAgIH0KCiAgICBwcml2YXRlIEZyYW1lTGF5b3V0IGNvbnRlbnQ7CiAgICBwcml2YXRlIENoYXRWaWV3IGNoYXRWaWV3OwogICAgcHJpdmF0ZSBDaGFyYWN0ZXJzVmlldyBjaGFyYWN0ZXJzVmlldzsKICAgIHByaXZhdGUgTWVtb3J5VmlldyBtZW1vcnlWaWV3OwogICAgcHJpdmF0ZSBTZXR0aW5nc1ZpZXcgc2V0dGluZ3NWaWV3OwoKICAgIHByaXZhdGUgZmluYWwgQXJyYXlMaXN0PFRleHRWaWV3PiB0YWJMYWJlbHMgPSBuZXcgQXJyYXlMaXN0PD4oKTsKICAgIHByaXZhdGUgZmluYWwgQXJyYXlMaXN0PFZpZXc+IHRhYkJhcnMgPSBuZXcgQXJyYXlMaXN0PD4oKTsKICAgIHByaXZhdGUgZmluYWwgQXJyYXlMaXN0PGFuZHJvaWQud2lkZ2V0LkltYWdlVmlldz4gdGFiSWNvbnMgPSBuZXcgQXJyYXlMaXN0PD4oKTsKICAgIHByaXZhdGUgVm9pY2VSZXN1bHQgcGVuZGluZ1ZvaWNlOwoKICAgIEBPdmVycmlkZQogICAgcHJvdGVjdGVkIHZvaWQgb25DcmVhdGUoQnVuZGxlIHNhdmVkSW5zdGFuY2VTdGF0ZSkgewogICAgICAgIHN1cGVyLm9uQ3JlYXRlKHNhdmVkSW5zdGFuY2VTdGF0ZSk7CiAgICAgICAgZ2V0V2luZG93KCkuc2V0U3RhdHVzQmFyQ29sb3IoVWkuQkcpOwogICAgICAgIGdldFdpbmRvdygpLnNldE5hdmlnYXRpb25CYXJDb2xvcihVaS5CRyk7CgogICAgICAgIGVuc3VyZUNoYXJhY3RlcigpOwoKICAgICAgICBMaW5lYXJMYXlvdXQgcm9vdCA9IFVpLmNvbHVtbih0aGlzKTsKICAgICAgICByb290LnNldEJhY2tncm91bmRDb2xvcihVaS5CRyk7CiAgICAgICAgc2V0Q29udGVudFZpZXcocm9vdCk7CgogICAgICAgIGNvbnRlbnQgPSBuZXcgRnJhbWVMYXlvdXQodGhpcyk7CiAgICAgICAgcm9vdC5hZGRWaWV3KGNvbnRlbnQsIG5ldyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zKAogICAgICAgICAgICAgICAgVmlld0dyb3VwLkxheW91dFBhcmFtcy5NQVRDSF9QQVJFTlQsIDAsIDFmKSk7CgogICAgICAgIGNoYXRWaWV3ID0gbmV3IENoYXRWaWV3KHRoaXMsIHRoaXMpOwogICAgICAgIGNoYXJhY3RlcnNWaWV3ID0gbmV3IENoYXJhY3RlcnNWaWV3KHRoaXMsIHRoaXMpOwogICAgICAgIG1lbW9yeVZpZXcgPSBuZXcgTWVtb3J5Vmlldyh0aGlzLCB0aGlzKTsKICAgICAgICBzZXR0aW5nc1ZpZXcgPSBuZXcgU2V0dGluZ3NWaWV3KHRoaXMsIHRoaXMpOwoKICAgICAgICBjb250ZW50LmFkZFZpZXcoY2hhdFZpZXcsIFVpLm1hdGNoTWF0Y2goKSk7CiAgICAgICAgY29udGVudC5hZGRWaWV3KGNoYXJhY3RlcnNWaWV3LCBVaS5tYXRjaE1hdGNoKCkpOwogICAgICAgIGNvbnRlbnQuYWRkVmlldyhtZW1vcnlWaWV3LCBVaS5tYXRjaE1hdGNoKCkpOwogICAgICAgIGNvbnRlbnQuYWRkVmlldyhzZXR0aW5nc1ZpZXcsIFVpLm1hdGNoTWF0Y2goKSk7CgogICAgICAgIHJvb3QuYWRkVmlldyhidWlsZFRhYnMoKSk7CgogICAgICAgIHNlbGVjdCgwKTsKICAgIH0KCiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAgIHByaXZhdGUgdm9pZCBlbnN1cmVDaGFyYWN0ZXIoKSB7CiAgICAgICAgaWYgKCFaZkFwcC5zdG9yZS5jaGFyYWN0ZXJzKCkuaXNFbXB0eSgpKSB7CiAgICAgICAgICAgIGxvbmcgc2F2ZWQgPSBaZkFwcC5wcmVmcy5nZXRMb25nKCJjdXJyZW50X2NoYXJhY3RlciIsIC0xKTsKICAgICAgICAgICAgbG9uZyBjaG9zZW4gPSBaZkFwcC5zdG9yZS5jaGFyYWN0ZXIoc2F2ZWQpICE9IG51bGwKICAgICAgICAgICAgICAgICAgICA/IHNhdmVkIDogWmZBcHAuc3RvcmUuY2hhcmFjdGVycygpLmdldCgwKS5pZDsKICAgICAgICAgICAgWmZBcHAuY3VycmVudENoYXJhY3RlcklkID0gY2hvc2VuOwogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIFN0b3JlLkNoYXJhY3RlciBjaCA9IG5ldyBTdG9yZS5DaGFyYWN0ZXIoKTsKICAgICAgICBjaC5uYW1lID0gIlpGIjsKICAgICAgICBjaC50YWdsaW5lID0gIuS9oOeahOmaj+i6qyBBSSI7CiAgICAgICAgY2gucGVyc29uYSA9ICLkvaDmmK8gWkbvvIzkuIDkuKrkvY/lnKjmiYvmnLrph4znmoQgQUkg5LyZ5Ly044CC6K+06K+d6Ieq54S244CB55u05o6l44CB5pyJ5rip5bqm77yMIgogICAgICAgICAgICAgICAgKyAi5Lya5o6l5L2P5a+55pa555qE5oOF57uq77yM5LiN56uv552A77yM5Lmf5LiN6K+05pWZ44CC5Zue562U5bC96YeP55+t77yM5YOP55yf5Lq65Zyo6IGK5aSp44CCIjsKICAgICAgICBjaC5ncmVldGluZyA9ICLmiJHlnKjjgILmg7PogYrngrnku4DkuYjvvJ8iOwogICAgICAgIGxvbmcgaWQgPSBaZkFwcC5zdG9yZS5pbnNlcnRDaGFyYWN0ZXIoY2gpOwogICAgICAgIFpmQXBwLmN1cnJlbnRDaGFyYWN0ZXJJZCA9IGlkOwogICAgICAgIFpmQXBwLnByZWZzLmVkaXQoKS5wdXRMb25nKCJjdXJyZW50X2NoYXJhY3RlciIsIGlkKS5hcHBseSgpOwogICAgfQoKICAgIHByaXZhdGUgVmlldyBidWlsZFRhYnMoKSB7CiAgICAgICAgTGluZWFyTGF5b3V0IGJhciA9IFVpLnJvdyh0aGlzKTsKICAgICAgICBiYXIuc2V0QmFja2dyb3VuZENvbG9yKFVpLlNVUkZBQ0UpOwogICAgICAgIExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMgYmFyTHAgPSBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcygKICAgICAgICAgICAgICAgIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuTUFUQ0hfUEFSRU5ULCBVaS5kcCh0aGlzLCA2NCkpOwogICAgICAgIGJhci5zZXRMYXlvdXRQYXJhbXMoYmFyTHApOwoKICAgICAgICBmaW5hbCBpbnRbXSBpY29ucyA9IHtSLmRyYXdhYmxlLmljX2NoYXQsIFIuZHJhd2FibGUuaWNfdXNlcnMsCiAgICAgICAgICAgICAgICBSLmRyYXdhYmxlLmljX21lbW9yeSwgUi5kcmF3YWJsZS5pY19zZXR0aW5nc307CiAgICAgICAgU3RyaW5nW10gbmFtZXMgPSB7IuWvueivnSIsICLop5LoibIiLCAi6K6w5b+GIiwgIuiuvue9riJ9OwogICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgbmFtZXMubGVuZ3RoOyBpKyspIHsKICAgICAgICAgICAgZmluYWwgaW50IGluZGV4ID0gaTsKICAgICAgICAgICAgTGluZWFyTGF5b3V0IHRhYiA9IFVpLmNvbHVtbih0aGlzKTsKICAgICAgICAgICAgdGFiLnNldEdyYXZpdHkoR3Jhdml0eS5DRU5URVIpOwogICAgICAgICAgICB0YWIuc2V0T25DbGlja0xpc3RlbmVyKG5ldyBWaWV3Lk9uQ2xpY2tMaXN0ZW5lcigpIHsKICAgICAgICAgICAgICAgIEBPdmVycmlkZQogICAgICAgICAgICAgICAgcHVibGljIHZvaWQgb25DbGljayhWaWV3IHYpIHsKICAgICAgICAgICAgICAgICAgICBzZWxlY3QoaW5kZXgpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9KTsKCiAgICAgICAgICAgIFZpZXcgaW5kaWNhdG9yID0gbmV3IFZpZXcodGhpcyk7CiAgICAgICAgICAgIGluZGljYXRvci5zZXRCYWNrZ3JvdW5kKFVpLnJvdW5kKFVpLkFDQ0VOVCwgMiwgdGhpcykpOwogICAgICAgICAgICBpbmRpY2F0b3Iuc2V0TGF5b3V0UGFyYW1zKG5ldyBMaW5lYXJMYXlvdXQuTGF5b3V0UGFyYW1zKAogICAgICAgICAgICAgICAgICAgIFVpLmRwKHRoaXMsIDE2KSwgVWkuZHAodGhpcywgMykpKTsKICAgICAgICAgICAgaW5kaWNhdG9yLnNldFZpc2liaWxpdHkoaSA9PSAwID8gVmlldy5WSVNJQkxFIDogVmlldy5JTlZJU0lCTEUpOwogICAgICAgICAgICB0YWIuYWRkVmlldyhpbmRpY2F0b3IpOwoKICAgICAgICAgICAgYW5kcm9pZC53aWRnZXQuSW1hZ2VWaWV3IGljb24gPSBVaS5pY29uKHRoaXMsIGljb25zW2ldLAogICAgICAgICAgICAgICAgICAgIGkgPT0gMCA/IFVpLkFDQ0VOVCA6IFVpLk1VVEVELCAyMSk7CiAgICAgICAgICAgIExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMgaWNvbkxwID0gbmV3IExpbmVhckxheW91dC5MYXlvdXRQYXJhbXMoCiAgICAgICAgICAgICAgICAgICAgVWkuZHAodGhpcywgMjEpLCBVaS5kcCh0aGlzLCAyMSkpOwogICAgICAgICAgICBpY29uTHAudG9wTWFyZ2luID0gVWkuZHAodGhpcywgMyk7CiAgICAgICAgICAgIGljb24uc2V0TGF5b3V0UGFyYW1zKGljb25McCk7CiAgICAgICAgICAgIHRhYi5hZGRWaWV3KGljb24pOwoKICAgICAgICAgICAgVGV4dFZpZXcgbGFiZWwgPSBVaS50ZXh0KHRoaXMsIG5hbWVzW2ldLCBpID09IDAgPyBVaS5BQ0NFTlQgOiBVaS5NVVRFRCwgMTEsIGZhbHNlKTsKICAgICAgICAgICAgbGFiZWwuc2V0R3Jhdml0eShHcmF2aXR5LkNFTlRFUik7CiAgICAgICAgICAgIGxhYmVsLnNldFBhZGRpbmcoMCwgVWkuZHAodGhpcywgMyksIDAsIDApOwogICAgICAgICAgICB0YWIuYWRkVmlldyhsYWJlbCk7CgogICAgICAgICAgICB0YWJMYWJlbHMuYWRkKGxhYmVsKTsKICAgICAgICAgICAgdGFiQmFycy5hZGQoaW5kaWNhdG9yKTsKICAgICAgICAgICAgdGFiSWNvbnMuYWRkKGljb24pOwogICAgICAgICAgICBVaS5wcmVzc2FibGUodGFiLCAweDIyRkZGRkZGKTsKICAgICAgICAgICAgYmFyLmFkZFZpZXcodGFiLCBuZXcgTGluZWFyTGF5b3V0LkxheW91dFBhcmFtcygwLAogICAgICAgICAgICAgICAgICAgIFZpZXdHcm91cC5MYXlvdXRQYXJhbXMuTUFUQ0hfUEFSRU5ULCAxZikpOwogICAgICAgIH0KICAgICAgICByZXR1cm4gYmFyOwogICAgfQoKICAgIHByaXZhdGUgdm9pZCBzZWxlY3QoaW50IGluZGV4KSB7CiAgICAgICAgaWYgKGNoYXRWaWV3ID09IG51bGwpIHJldHVybjsKICAgICAgICBjaGF0Vmlldy5zZXRWaXNpYmlsaXR5KGluZGV4ID09IDAgPyBWaWV3LlZJU0lCTEUgOiBWaWV3LkdPTkUpOwogICAgICAgIGNoYXJhY3RlcnNWaWV3LnNldFZpc2liaWxpdHkoaW5kZXggPT0gMSA/IFZpZXcuVklTSUJMRSA6IFZpZXcuR09ORSk7CiAgICAgICAgbWVtb3J5Vmlldy5zZXRWaXNpYmlsaXR5KGluZGV4ID09IDIgPyBWaWV3LlZJU0lCTEUgOiBWaWV3LkdPTkUpOwogICAgICAgIHNldHRpbmdzVmlldy5zZXRWaXNpYmlsaXR5KGluZGV4ID09IDMgPyBWaWV3LlZJU0lCTEUgOiBWaWV3LkdPTkUpOwogICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgdGFiTGFiZWxzLnNpemUoKTsgaSsrKSB7CiAgICAgICAgICAgIGJvb2xlYW4gb24gPSBpID09IGluZGV4OwogICAgICAgICAgICB0YWJMYWJlbHMuZ2V0KGkpLnNldFRleHRDb2xvcihvbiA/IFVpLkFDQ0VOVCA6IFVpLk1VVEVEKTsKICAgICAgICAgICAgdGFiTGFiZWxzLmdldChpKS5zZXRUeXBlZmFjZShudWxsLCBvbgogICAgICAgICAgICAgICAgICAgID8gYW5kcm9pZC5ncmFwaGljcy5UeXBlZmFjZS5CT0xEIDogYW5kcm9pZC5ncmFwaGljcy5UeXBlZmFjZS5OT1JNQUwpOwogICAgICAgICAgICBpZiAoaSA8IHRhYkljb25zLnNpemUoKSkgewogICAgICAgICAgICAgICAgdGFiSWNvbnMuZ2V0KGkpLnNldENvbG9yRmlsdGVyKG9uID8gVWkuQUNDRU5UIDogVWkuTVVURUQpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIHRhYkJhcnMuZ2V0KGkpLnNldFZpc2liaWxpdHkob24gPyBWaWV3LlZJU0lCTEUgOiBWaWV3LklOVklTSUJMRSk7CiAgICAgICAgfQogICAgICAgIGlmIChpbmRleCA9PSAwKSBjaGF0Vmlldy5vblNob3duKCk7CiAgICAgICAgaWYgKGluZGV4ID09IDEpIGNoYXJhY3RlcnNWaWV3LnJlbG9hZCgpOwogICAgICAgIGlmIChpbmRleCA9PSAyKSBtZW1vcnlWaWV3LnJlbG9hZCgpOwogICAgICAgIGlmIChpbmRleCA9PSAzKSBzZXR0aW5nc1ZpZXcucmVsb2FkKCk7CiAgICB9CgogICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiAgICAvLyBDaGF0Vmlldy5Ib3N0CiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KICAgIEBPdmVycmlkZQogICAgcHVibGljIGxvbmcgY3VycmVudENoYXJhY3RlcklkKCkgewogICAgICAgIHJldHVybiBaZkFwcC5jdXJyZW50Q2hhcmFjdGVySWQ7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBzZXRDdXJyZW50Q2hhcmFjdGVyKGxvbmcgaWQpIHsKICAgICAgICBaZkFwcC5jdXJyZW50Q2hhcmFjdGVySWQgPSBpZDsKICAgICAgICBaZkFwcC5wcmVmcy5lZGl0KCkucHV0TG9uZygiY3VycmVudF9jaGFyYWN0ZXIiLCBpZCkuYXBwbHkoKTsKICAgICAgICBjaGF0Vmlldy5yZWxvYWQoKTsKICAgICAgICBtZW1vcnlWaWV3LnJlbG9hZCgpOwogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIHZvaWQgZ29DaGF0KCkgewogICAgICAgIHNlbGVjdCgwKTsKICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIGdvQ2hhcmFjdGVycygpIHsKICAgICAgICBzZWxlY3QoMSk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBnb1NldHRpbmdzKCkgewogICAgICAgIHNlbGVjdCgzKTsKICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9wZW5QYygpIHsKICAgICAgICBzdGFydEFjdGl2aXR5KG5ldyBJbnRlbnQodGhpcywgV2ViQ2hhdEFjdGl2aXR5LmNsYXNzKSk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBvbkNoYXJhY3RlcnNDaGFuZ2VkKCkgewogICAgICAgIGNoYXJhY3RlcnNWaWV3LnJlbG9hZCgpOwogICAgICAgIGNoYXRWaWV3LnJlbG9hZCgpOwogICAgICAgIG1lbW9yeVZpZXcucmVsb2FkKCk7CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBsaXN0ZW4oZmluYWwgVm9pY2VSZXN1bHQgY2IpIHsKICAgICAgICBpZiAoY2hlY2tTZWxmUGVybWlzc2lvbihhbmRyb2lkLk1hbmlmZXN0LnBlcm1pc3Npb24uUkVDT1JEX0FVRElPKQogICAgICAgICAgICAgICAgIT0gUGFja2FnZU1hbmFnZXIuUEVSTUlTU0lPTl9HUkFOVEVEKSB7CiAgICAgICAgICAgIHBlbmRpbmdWb2ljZSA9IGNiOwogICAgICAgICAgICByZXF1ZXN0UGVybWlzc2lvbnMobmV3IFN0cmluZ1tde2FuZHJvaWQuTWFuaWZlc3QucGVybWlzc2lvbi5SRUNPUkRfQVVESU99LCBSRVFfTUlDX1BFUk0pOwogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIHN0YXJ0UmVjb2duaXplcihjYik7CiAgICB9CgogICAgcHJpdmF0ZSB2b2lkIHN0YXJ0UmVjb2duaXplcihWb2ljZVJlc3VsdCBjYikgewogICAgICAgIEludGVudCBpbnRlbnQgPSBuZXcgSW50ZW50KFJlY29nbml6ZXJJbnRlbnQuQUNUSU9OX1JFQ09HTklaRV9TUEVFQ0gpOwogICAgICAgIGludGVudC5wdXRFeHRyYShSZWNvZ25pemVySW50ZW50LkVYVFJBX0xBTkdVQUdFX01PREVMLAogICAgICAgICAgICAgICAgUmVjb2duaXplckludGVudC5MQU5HVUFHRV9NT0RFTF9GUkVFX0ZPUk0pOwogICAgICAgIGludGVudC5wdXRFeHRyYShSZWNvZ25pemVySW50ZW50LkVYVFJBX0xBTkdVQUdFLCAiemgtQ04iKTsKICAgICAgICBpbnRlbnQucHV0RXh0cmEoUmVjb2duaXplckludGVudC5FWFRSQV9QUk9NUFQsICLor7Tor53vvIzor7Tlrozoh6rliqjor4bliKsiKTsKICAgICAgICBpbnRlbnQucHV0RXh0cmEoUmVjb2duaXplckludGVudC5FWFRSQV9NQVhfUkVTVUxUUywgMSk7CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgcGVuZGluZ1ZvaWNlID0gY2I7CiAgICAgICAgICAgIHN0YXJ0QWN0aXZpdHlGb3JSZXN1bHQoaW50ZW50LCBSRVFfVk9JQ0UpOwogICAgICAgIH0gY2F0Y2ggKEV4Y2VwdGlvbiBlKSB7CiAgICAgICAgICAgIHBlbmRpbmdWb2ljZSA9IG51bGw7CiAgICAgICAgICAgIHRvYXN0KCLov5nlj7DmiYvmnLrmsqHmnInor63pn7Por4bliKvmnI3liqEiKTsKICAgICAgICB9CiAgICB9CgogICAgQE92ZXJyaWRlCiAgICBwdWJsaWMgdm9pZCBvblJlcXVlc3RQZXJtaXNzaW9uc1Jlc3VsdChpbnQgcmVxdWVzdENvZGUsIFN0cmluZ1tdIHBlcm1pc3Npb25zLCBpbnRbXSByZXN1bHRzKSB7CiAgICAgICAgc3VwZXIub25SZXF1ZXN0UGVybWlzc2lvbnNSZXN1bHQocmVxdWVzdENvZGUsIHBlcm1pc3Npb25zLCByZXN1bHRzKTsKICAgICAgICBpZiAocmVxdWVzdENvZGUgPT0gUkVRX01JQ19QRVJNKSB7CiAgICAgICAgICAgIGlmIChyZXN1bHRzLmxlbmd0aCA+IDAgJiYgcmVzdWx0c1swXSA9PSBQYWNrYWdlTWFuYWdlci5QRVJNSVNTSU9OX0dSQU5URUQpIHsKICAgICAgICAgICAgICAgIGlmIChwZW5kaW5nVm9pY2UgIT0gbnVsbCkgc3RhcnRSZWNvZ25pemVyKHBlbmRpbmdWb2ljZSk7CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBwZW5kaW5nVm9pY2UgPSBudWxsOwogICAgICAgICAgICAgICAgdG9hc3QoIuayoeaciem6puWFi+mjjuadg+mZkO+8jOivremfs+i+k+WFpeeUqOS4jeS6hiIpOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHJvdGVjdGVkIHZvaWQgb25BY3Rpdml0eVJlc3VsdChpbnQgcmVxdWVzdENvZGUsIGludCByZXN1bHRDb2RlLCBJbnRlbnQgZGF0YSkgewogICAgICAgIGlmIChyZXF1ZXN0Q29kZSA9PSBSRVFfVk9JQ0UpIHsKICAgICAgICAgICAgVm9pY2VSZXN1bHQgY2IgPSBwZW5kaW5nVm9pY2U7CiAgICAgICAgICAgIHBlbmRpbmdWb2ljZSA9IG51bGw7CiAgICAgICAgICAgIGlmIChyZXN1bHRDb2RlID09IFJFU1VMVF9PSyAmJiBkYXRhICE9IG51bGwgJiYgY2IgIT0gbnVsbCkgewogICAgICAgICAgICAgICAgQXJyYXlMaXN0PFN0cmluZz4gdGV4dHMgPQogICAgICAgICAgICAgICAgICAgICAgICBkYXRhLmdldFN0cmluZ0FycmF5TGlzdEV4dHJhKFJlY29nbml6ZXJJbnRlbnQuRVhUUkFfUkVTVUxUUyk7CiAgICAgICAgICAgICAgICBpZiAodGV4dHMgIT0gbnVsbCAmJiAhdGV4dHMuaXNFbXB0eSgpKSBjYi5vblRleHQodGV4dHMuZ2V0KDApKTsKICAgICAgICAgICAgfQogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIHN1cGVyLm9uQWN0aXZpdHlSZXN1bHQocmVxdWVzdENvZGUsIHJlc3VsdENvZGUsIGRhdGEpOwogICAgfQoKICAgIEBPdmVycmlkZQogICAgcHVibGljIHZvaWQgdG9hc3QoU3RyaW5nIHRleHQpIHsKICAgICAgICBUb2FzdC5tYWtlVGV4dCh0aGlzLCB0ZXh0LCBUb2FzdC5MRU5HVEhfU0hPUlQpLnNob3coKTsKICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIGNvbmZpcm0oU3RyaW5nIHRpdGxlLCBTdHJpbmcgbWVzc2FnZSwgZmluYWwgUnVubmFibGUgb25ZZXMpIHsKICAgICAgICBuZXcgQWxlcnREaWFsb2cuQnVpbGRlcih0aGlzKQogICAgICAgICAgICAgICAgLnNldFRpdGxlKHRpdGxlKQogICAgICAgICAgICAgICAgLnNldE1lc3NhZ2UobWVzc2FnZSkKICAgICAgICAgICAgICAgIC5zZXROZWdhdGl2ZUJ1dHRvbigi5Y+W5raIIiwgbnVsbCkKICAgICAgICAgICAgICAgIC5zZXRQb3NpdGl2ZUJ1dHRvbigi56Gu5a6aIiwgbmV3IGFuZHJvaWQuY29udGVudC5EaWFsb2dJbnRlcmZhY2UuT25DbGlja0xpc3RlbmVyKCkgewogICAgICAgICAgICAgICAgICAgIEBPdmVycmlkZQogICAgICAgICAgICAgICAgICAgIHB1YmxpYyB2b2lkIG9uQ2xpY2soYW5kcm9pZC5jb250ZW50LkRpYWxvZ0ludGVyZmFjZSBkLCBpbnQgdykgewogICAgICAgICAgICAgICAgICAgICAgICBvblllcy5ydW4oKTsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9KQogICAgICAgICAgICAgICAgLnNob3coKTsKICAgIH0KCiAgICBAT3ZlcnJpZGUKICAgIHB1YmxpYyB2b2lkIG9uQmFja1ByZXNzZWQoKSB7CiAgICAgICAgaWYgKGNoYXRWaWV3ID09IG51bGwpIHsKICAgICAgICAgICAgc3VwZXIub25CYWNrUHJlc3NlZCgpOwogICAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIGlmICghY2hhdFZpZXcuaXNTaG93bigpKSB7CiAgICAgICAgICAgIHNlbGVjdCgwKTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KICAgICAgICBpZiAoY2hhdFZpZXcuaGFuZGxlQmFjaygpKSB7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CiAgICAgICAgc3VwZXIub25CYWNrUHJlc3NlZCgpOwogICAgfQp9
+package com.zfai.chat;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+
+/**
+ * 页面壳：底部四个标签（对话 / 角色 / 记忆 / 设置），页面常驻、切换只改可见性，
+ * 这样来回切不会丢滚动位置和正在生成的内容。
+ */
+public class MainActivity extends Activity implements ChatView.Host {
+
+    private static final int REQ_VOICE = 3001;
+    private static final int REQ_MIC_PERM = 3002;
+
+    public interface VoiceResult {
+        void onText(String text);
+    }
+
+    private FrameLayout content;
+    private ChatView chatView;
+    private CharactersView charactersView;
+    private MemoryView memoryView;
+    private SettingsView settingsView;
+
+    private final ArrayList<TextView> tabLabels = new ArrayList<>();
+    private final ArrayList<View> tabBars = new ArrayList<>();
+    private final ArrayList<android.widget.ImageView> tabIcons = new ArrayList<>();
+    private VoiceResult pendingVoice;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Ui.BG);
+        getWindow().setNavigationBarColor(Ui.BG);
+
+        ensureCharacter();
+
+        LinearLayout root = Ui.column(this);
+        root.setBackgroundColor(Ui.BG);
+        setContentView(root);
+
+        content = new FrameLayout(this);
+        root.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        chatView = new ChatView(this, this);
+        charactersView = new CharactersView(this, this);
+        memoryView = new MemoryView(this, this);
+        settingsView = new SettingsView(this, this);
+
+        content.addView(chatView, Ui.matchMatch());
+        content.addView(charactersView, Ui.matchMatch());
+        content.addView(memoryView, Ui.matchMatch());
+        content.addView(settingsView, Ui.matchMatch());
+
+        root.addView(buildTabs());
+
+        select(0);
+    }
+
+    // ------------------------------------------------------------------
+    private void ensureCharacter() {
+        if (!ZfApp.store.characters().isEmpty()) {
+            long saved = ZfApp.prefs.getLong("current_character", -1);
+            long chosen = ZfApp.store.character(saved) != null
+                    ? saved : ZfApp.store.characters().get(0).id;
+            ZfApp.currentCharacterId = chosen;
+            return;
+        }
+        Store.Character ch = new Store.Character();
+        ch.name = "ZF";
+        ch.tagline = "你的随身 AI";
+        ch.persona = "你是 ZF，一个住在手机里的 AI 伙伴。说话自然、直接、有温度，"
+                + "会接住对方的情绪，不端着，也不说教。回答尽量短，像真人在聊天。";
+        ch.greeting = "我在。想聊点什么？";
+        long id = ZfApp.store.insertCharacter(ch);
+        ZfApp.currentCharacterId = id;
+        ZfApp.prefs.edit().putLong("current_character", id).apply();
+    }
+
+    private View buildTabs() {
+        LinearLayout bar = Ui.row(this);
+        bar.setBackgroundColor(Ui.SURFACE);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 64));
+        bar.setLayoutParams(barLp);
+
+        final int[] icons = {R.drawable.ic_chat, R.drawable.ic_users,
+                R.drawable.ic_memory, R.drawable.ic_settings};
+        String[] names = {"对话", "角色", "记忆", "设置"};
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            LinearLayout tab = Ui.column(this);
+            tab.setGravity(Gravity.CENTER);
+            tab.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    select(index);
+                }
+            });
+
+            View indicator = new View(this);
+            indicator.setBackground(Ui.round(Ui.ACCENT, 2, this));
+            indicator.setLayoutParams(new LinearLayout.LayoutParams(
+                    Ui.dp(this, 16), Ui.dp(this, 3)));
+            indicator.setVisibility(i == 0 ? View.VISIBLE : View.INVISIBLE);
+            tab.addView(indicator);
+
+            android.widget.ImageView icon = Ui.icon(this, icons[i],
+                    i == 0 ? Ui.ACCENT : Ui.MUTED, 21);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 21), Ui.dp(this, 21));
+            iconLp.topMargin = Ui.dp(this, 3);
+            icon.setLayoutParams(iconLp);
+            tab.addView(icon);
+
+            TextView label = Ui.text(this, names[i], i == 0 ? Ui.ACCENT : Ui.MUTED, 11, false);
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(0, Ui.dp(this, 3), 0, 0);
+            tab.addView(label);
+
+            tabLabels.add(label);
+            tabBars.add(indicator);
+            tabIcons.add(icon);
+            Ui.pressable(tab, 0x22FFFFFF);
+            bar.addView(tab, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        return bar;
+    }
+
+    private void select(int index) {
+        if (chatView == null) return;
+        chatView.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        charactersView.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        memoryView.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+        settingsView.setVisibility(index == 3 ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < tabLabels.size(); i++) {
+            boolean on = i == index;
+            tabLabels.get(i).setTextColor(on ? Ui.ACCENT : Ui.MUTED);
+            tabLabels.get(i).setTypeface(null, on
+                    ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            if (i < tabIcons.size()) {
+                tabIcons.get(i).setColorFilter(on ? Ui.ACCENT : Ui.MUTED);
+            }
+            tabBars.get(i).setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (index == 0) chatView.onShown();
+        if (index == 1) charactersView.reload();
+        if (index == 2) memoryView.reload();
+        if (index == 3) settingsView.reload();
+    }
+
+    // ------------------------------------------------------------------
+    // ChatView.Host
+    // ------------------------------------------------------------------
+    @Override
+    public long currentCharacterId() {
+        return ZfApp.currentCharacterId;
+    }
+
+    @Override
+    public void setCurrentCharacter(long id) {
+        ZfApp.currentCharacterId = id;
+        ZfApp.prefs.edit().putLong("current_character", id).apply();
+        chatView.reload();
+        memoryView.reload();
+    }
+
+    @Override
+    public void goChat() {
+        select(0);
+    }
+
+    @Override
+    public void goCharacters() {
+        select(1);
+    }
+
+    @Override
+    public void goSettings() {
+        select(3);
+    }
+
+    @Override
+    public void openPc() {
+        startActivity(new Intent(this, WebChatActivity.class));
+    }
+
+    @Override
+    public void onCharactersChanged() {
+        charactersView.reload();
+        chatView.reload();
+        memoryView.reload();
+    }
+
+    @Override
+    public void listen(final VoiceResult cb) {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingVoice = cb;
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERM);
+            return;
+        }
+        startRecognizer(cb);
+    }
+
+    private void startRecognizer(VoiceResult cb) {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "说话，说完自动识别");
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        try {
+            pendingVoice = cb;
+            startActivityForResult(intent, REQ_VOICE);
+        } catch (Exception e) {
+            pendingVoice = null;
+            toast("这台手机没有语音识别服务");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC_PERM) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                if (pendingVoice != null) startRecognizer(pendingVoice);
+            } else {
+                pendingVoice = null;
+                toast("没有麦克风权限，语音输入用不了");
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_VOICE) {
+            VoiceResult cb = pendingVoice;
+            pendingVoice = null;
+            if (resultCode == RESULT_OK && data != null && cb != null) {
+                ArrayList<String> texts =
+                        data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (texts != null && !texts.isEmpty()) cb.onText(texts.get(0));
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void confirm(String title, String message, final Runnable onYes) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确定", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        onYes.run();
+                    }
+                })
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (chatView == null) {
+            super.onBackPressed();
+            return;
+        }
+        if (!chatView.isShown()) {
+            select(0);
+            return;
+        }
+        if (chatView.handleBack()) {
+            return;
+        }
+        super.onBackPressed();
+    }
+}

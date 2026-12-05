@@ -1,1 +1,26 @@
-IiIiWkYgQUkg4oCU4oCUIFdpbmRvd3Mg5qGM6Z2iIEFJIOinkuiJsuS6pOS6kui9r+S7tuOAggoK5YyF57uT5p6E77yI6K+m6KeBIGBgZG9jcy9hcmNoaXRlY3R1cmUubWRgYO+8iTo6CgogICAgbmV4dXNfYWkvCiAgICDilJzilIDilIAgY29yZS8gICAgICAgICAgICAjIOacrOWMhe+8muWFseS6q+aVsOaNruexu+OAgemFjee9rui3r+W+hOOAgeaXpeW/l++8iEFnZW50IDAx77yJCiAgICDilJzilIDilIAgdWkvICAgICAgICAgICAgICAjIOeVjOmdouWxgu+8iEFnZW50IDA577yM5Lia5Yqh5bGC56aB5q2i5Y+N5ZCR5L6d6LWW77yJCiAgICDilJzilIDilIAgZGIvICAgICAgICAgICAgICAjIOaMgeS5heWxgu+8iEFnZW50IDAy77yJCiAgICDilJzilIDilIAgc2VydmljZXMvICAgICAgICAjIOS4muWKoeacjeWKoe+8iEFnZW50IDAzfjA377yJCiAgICDilJTilIDilIAgcnVudGltZS8gICAgICAgICAjIOijhemFjeS4jueUn+WRveWRqOacn++8iEFnZW50IDA477yJCgrorr7orqHpk4HlvosKLS0tLS0tLS0KMS4gYGBjb3JlYGAg5piv5pyA5bqV5bGC77ya5Y+q5L6d6LWW5qCH5YeG5bqT77yMKirkuI3lvpcqKiBpbXBvcnQgYGB1aWBgIC8gYGBzZXJ2aWNlc2BgIC8gYGBkYmBg44CCCjIuIOS4muWKoeWxgu+8iGBgZGJgYCAvIGBgc2VydmljZXNgYCAvIGBgcnVudGltZWBg77yJKirkuI3lvpcqKuWPjeWQkeS+nei1liBgYHVpYGDvvJsKICAg5ZSv5LiA5L6L5aSW5pivIGBgbmV4dXNfYWkudWkudmlld21vZGVscy5pbnRlcmZhY2VzYGAg5Lit55qEKirljY/orq7kuI7mlbDmja7nsbsqKgogICDvvIjlroPmmK/mjqXlj6PlpZHnuqbvvIzkuI3lkKvku7vkvZUgUXQg5Luj56CB77yJ44CCCjMuIOeVjOmdouS4juS4muWKoeS5i+mXtOWPqumAmui/hyBgYFNlcnZpY2VzYGAg5rOo5YWl57uT5p6E6YCa5L+h77yM6KeBIGBgYm9vdHN0cmFwLnB5YGDjgIIKIiIiCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCl9fdmVyc2lvbl9fID0gIjAuNS4yIgoKX19hbGxfXyA9IFsiX192ZXJzaW9uX18iXQoK
+"""ZF AI —— Windows 桌面 AI 角色交互软件。
+
+包结构（详见 ``docs/architecture.md``）::
+
+    nexus_ai/
+    ├── core/            # 本包：共享数据类、配置路径、日志（Agent 01）
+    ├── ui/              # 界面层（Agent 09，业务层禁止反向依赖）
+    ├── db/              # 持久层（Agent 02）
+    ├── services/        # 业务服务（Agent 03~07）
+    └── runtime/         # 装配与生命周期（Agent 08）
+
+设计铁律
+--------
+1. ``core`` 是最底层：只依赖标准库，**不得** import ``ui`` / ``services`` / ``db``。
+2. 业务层（``db`` / ``services`` / ``runtime``）**不得**反向依赖 ``ui``；
+   唯一例外是 ``nexus_ai.ui.viewmodels.interfaces`` 中的**协议与数据类**
+   （它是接口契约，不含任何 Qt 代码）。
+3. 界面与业务之间只通过 ``Services`` 注入结构通信，见 ``bootstrap.py``。
+"""
+from __future__ import annotations
+
+__version__ = "0.5.2"
+
+__all__ = ["__version__"]
+
+
