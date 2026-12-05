@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>ZF AI · 网页聊天</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <h1>ZF AI</h1>
+          <p>网页聊天</p>
+        </div>
+      </div>
+      <div class="side-label">角色</div>
+      <ul id="character-list" class="character-list"></ul>
+      <div class="side-foot">
+        <span id="status-dot" class="dot"></span>
+        <span id="status-text">连接中…</span>
+      </div>
+    </aside>
+    <main id="main">
+      <header class="topbar">
+        <button id="menu-btn" class="icon-btn" title="选择角色" aria-label="选择角色">☰</button>
+        <div class="who">
+          <div id="avatar" class="avatar">?</div>
+          <div class="who-text">
+            <div id="character-name">载入中…</div>
+            <div id="character-tag" class="sub">正在连接本地软件</div>
+          </div>
+        </div>
+        <button id="meme-btn-top" class="icon-btn" title="表情包" aria-label="表情包">☺</button>
+      </header>
+      <section id="messages" class="messages"></section>
+      <footer class="composer">
+        <button id="meme-btn" class="tool-btn" title="发个表情包">表情</button>
+        <textarea id="input" rows="1" placeholder="说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button id="send-btn" class="send-btn" title="发送">发送</button>
+      </footer>
+      <div id="hint" class="hint"></div>
+    </main>
+  </div>
+
+  <div id="meme-sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <span>挑一张表情包发出去</span>
+      <button id="meme-close" class="icon-btn">✕</button>
+    </div>
+    <div id="meme-grid" class="meme-grid"></div>
+    <div class="sheet-foot">点击分类即随机发一张；AI 自己也会按情绪配图</div>
+  </div>
+  <div id="scrim" class="scrim hidden"></div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

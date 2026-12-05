@@ -1,0 +1,36 @@
+# Nexus AI 依赖清单
+# ===========================================================================
+# 本文件与 pyproject.toml 保持一致，二者任一改动都必须同步另一方。
+#   pyproject.toml [project].dependencies                    <-> RUNTIME
+#   pyproject.toml [project.optional-dependencies].dev       <-> DEV
+#   pyproject.toml [project.optional-dependencies].http      <-> HTTP
+#   pyproject.toml [project.optional-dependencies].voice     <-> VOICE
+#   pyproject.toml [project.optional-dependencies].packaging <-> PACKAGING
+#
+# 推荐安装方式（可编辑安装，自动带入 core + dev）：
+#   python -m pip install -e ".[dev]"
+# ===========================================================================
+
+# ------------------------------ RUNTIME ------------------------------------
+PySide6>=6.12,<7
+qasync>=0.28,<1
+pypdf>=5,<7
+
+# -------------------------------- DEV --------------------------------------
+# 仅开发 / 测试需要；发行包不包含
+pytest>=8,<10
+pytest-qt>=4.4,<5
+
+# -------------------------------- HTTP -------------------------------------
+# Agent 04（聊天流式客户端）/ Agent 05（Provider 探活）需要时安装
+# httpx>=0.27,<1
+
+# -------------------------------- VOICE ------------------------------------
+# Agent 06 语音识别（模型体积较大，默认不安装）
+# sounddevice>=0.4
+# faster-whisper>=1.0
+
+# ------------------------------ PACKAGING ----------------------------------
+# Agent 10 打包发布
+# pyinstaller>=6.0
+# pillow>=10.0

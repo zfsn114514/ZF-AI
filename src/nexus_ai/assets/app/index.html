@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>ZF AI</title>
+  <link rel="icon" href="/app/img/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/app/css/core.css" />
+  <link rel="stylesheet" href="/app/css/chat.css" />
+  <link rel="stylesheet" href="/app/css/pages.css" />
+  <link rel="stylesheet" href="/app/css/voice.css" />
+</head>
+<body>
+  <!-- 背景：极光 + 噪点 -->
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb--mint"></span>
+    <span class="orb orb--sky"></span>
+    <span class="orb orb--lilac"></span>
+    <span class="orb orb--peach"></span>
+  </div>
+  <div class="veil" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <aside class="rail" id="rail">
+      <a class="brand" href="#/chat" title="ZF AI" aria-label="ZF AI">
+        <span class="brand__ring"></span>
+        <span class="brand__core">ZF</span>
+      </a>
+
+      <nav class="rail__nav" id="rail-nav" aria-label="主导航"></nav>
+
+      <div class="rail__foot">
+        <button class="rail__btn" id="btn-palette" title="命令面板 · Ctrl K" aria-label="命令面板">
+          <svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5.2 12.2L21 21"/></svg>
+        </button>
+        <button class="rail__btn rail__btn--avatar" id="btn-about" title="关于" aria-label="关于">
+          <span class="avatar avatar--sm" data-avatar="user">我</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="view" id="view"></div>
+    </main>
+  </div>
+
+  <div class="boot" id="boot">
+    <div class="boot__mark"><span></span></div>
+    <p class="boot__text">正在唤醒 ZF AI…</p>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="overlay-root"></div>
+
+  <script type="module" src="/app/js/app.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.pytest_tmp/
+.venv/
+venv/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node / 前端构建
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/binaries/*.exe
+src-tauri/gen/schemas/
+
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/keystore/
+*.jks
+*.keystore
+
+# 历史交付备份（含本机设置与旧源码，不进入公开仓库）
+deliverables/
+
+# 本机运行数据与工具缓存
+.workbuddy/
+.commandcode/
+screenshots/
+*.log
+*.tmp
+
+# 本地安装包与打包产物
+*.exe
+*.msi
+*.nsis.zip
+*.nsis.7z
+
+# 本机截图（仓库只保留 docs/ui-preview 下的演示图）
+/*.png
+
+# 环境变量与本地配置
+.env
+.env.*
+*.local

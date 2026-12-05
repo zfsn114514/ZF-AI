@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "ZF AI 主窗口的默认能力",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
+

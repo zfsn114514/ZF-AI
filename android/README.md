@@ -1,0 +1,97 @@
+# ZF AI 安卓版
+
+独立 App：聊天记录、角色、记忆都存在手机里，模型直连你自己填的接口，**不需要电脑**。
+
+- 包名 `com.zfai.chat`，应用名 **ZF AI**
+- minSdk 23（Android 6.0），targetSdk 34
+- 纯 framework 实现，不依赖 AndroidX / Google Play 服务，APK 约 75 KB
+- 只走 `POST /chat/completions`，OpenAI、DeepSeek、Kimi、通义、本地 Ollama/one-api 都能接
+
+## 两种用法
+
+App 里有两套完全独立的东西，先想清楚要用哪一套：
+
+| | 直连模型（对话页） | 电脑版（WebView） |
+|---|---|---|
+| 数据在哪 | 手机 SQLite | 电脑上的 ZF AI |
+| 模型请求由谁发 | 手机 | 电脑 |
+| 需要电脑开着 | 不需要 | 需要 |
+| 有什么 | 角色、记忆、上下文、TTS | 桌面端全部能力（群聊、表情包、日记、时间线、关系值、主动消息） |
+| 两边同步 | 不同步 | 不同步 |
+
+**电脑版怎么用**：设置页「连接电脑（电脑版）」填电脑地址（默认 `192.168.0.100:8777`），
+口令留空（除非桌面端设置里设了 `web.token`），点「打开电脑版」。
+也可以在对话页右上角 `···` → 「打开电脑版（网页）」直接进。
+
+前提：
+
+1. 电脑上 ZF AI 正在运行，且设置里开了**允许局域网访问**（`settings.json` 的 `web.lan: true`）。
+2. 手机和电脑连同一个 Wi-Fi。
+3. 电脑防火墙放行 8777（已加规则 `ZF AI WebChat 8777`）。
+
+## 目录
+
+```
+android/
+├─ app/src/main/
+│  ├─ AndroidManifest.xml
+│  ├─ java/com/zfai/chat/
+│  │  ├─ ZfApp.java            # Application：数据库 + 偏好
+│  │  ├─ MainActivity.java     # 底部四页壳
+│  │  ├─ WebChatActivity.java  # 电脑版（WebView 连桌面端网页）
+│  │  ├─ ChatView.java         # 对话（流式）
+│  │  ├─ CharactersView.java   # 角色与人设
+│  │  ├─ MemoryView.java       # 长期记忆
+│  │  ├─ SettingsView.java     # 模型/聊天/数据
+│  │  ├─ ChatClient.java       # SSE 流式客户端
+│  │  ├─ Store.java            # SQLite：角色/消息/记忆
+│  │  ├─ Speaker.java          # 系统 TTS
+│  │  └─ Ui.java               # 颜色与控件工厂
+│  └─ res/                     # 名称、主题、图标
+├─ tools/make_icons.py         # 生成紫渐变 Z 图标
+└─ build_apk.ps1               # 一键打包（aapt2 + javac + d8 + apksigner）
+```
+
+## 构建
+
+需要 Android SDK（`platforms;android-34`、`build-tools;36.0.0`）和 JDK 21。
+本机已装在 `C:\Android\sdk` 与 `C:\Program Files\Java\jdk-21`。
+
+```powershell
+pwsh -File android\build_apk.ps1 -VersionName 2.0.0 -VersionCode 2
+# 产物：dist\android\ZF-AI-2.0.0.apk
+```
+
+> 构建脚本自动挑 `build-tools` 里最高的版本。34.0.0 自带的 d8（R8 8.2.2）处理
+> JDK 21 编译出来的匿名类会崩（内部 NPE），必须用 35+。
+
+## 第一次打开
+
+1. 进「设置」，填 **服务地址**、**API Key**、**模型名**。点「快速填入」可以套用
+   DeepSeek / OpenAI / Kimi / Ollama 的默认地址。
+2. 点「保存设置」。
+3. 回「对话」直接聊。想换一种性格就进「角色」改人设。
+
+## 功能
+
+| 页面 | 能力 |
+|---|---|
+| 对话 | 流式逐字、Markdown（粗体/斜体/行内代码/代码块）、长按复制-朗读-删除、上下文条数可调、停止生成、错误就地显示在气泡里 |
+| 角色 | 多角色；名字、签名、人设（system prompt）、开场白；新建/编辑/删除；点一下切过去聊 |
+| 记忆 | 给当前角色攒"他记得的事"，每次请求自动拼进 system |
+| 设置 | 服务地址、Key、模型、温度、上下文条数、最大 tokens、附加提示词、自动朗读、清空记录 |
+
+另外：系统 TTS 朗读最近一条回复，系统语音识别填进输入框。
+
+## 和桌面版的差别
+
+- 没有群聊、表情包、日记、时间线、关系值、角色主动消息——这些依赖桌面端的素材库和后台调度。
+- 数据只在本机，不跨设备同步；换手机不会跟过去。
+- 没有图片理解；发图能力没做。
+
+## 限制
+
+- 未在真机 / 模拟器上跑过（这台机器 BIOS 关了 VT-x，起不了模拟器）；
+  APK 已通过 aapt2 校验、apksigner 签名校验和 dex 结构检查。
+- 升级必须用同一份 `keystore/zfai-release.jks` 签名，否则系统拒绝覆盖安装。
+  **这个 keystore 别删也别外传。**
