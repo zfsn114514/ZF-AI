@@ -74,6 +74,8 @@ MAX_UTTERANCE_S = 10.0
 #: 实时提示点号每多少秒增加一个
 _DOT_PERIOD_S = 0.3
 _MAX_DOTS = 20
+#: 朗读失败原因保留多久（秒）——界面 400ms 轮询一次，够它拿到并弹提示
+_SPEECH_FAILURE_TTL_S = 30.0
 
 
 class RecorderLike(Protocol):
@@ -341,6 +343,8 @@ class VoiceServiceImpl:
         self._speak_thread: threading.Thread | None = None
         #: 气泡朗读的进度快照（界面轮询它画进度）
         self._speech: dict[str, object] = {}
+        #: 最近一次朗读失败的原因（保留一会儿，界面轮询到就弹提示）
+        self._speech_failure: dict[str, object] = {}
 
     # ------------------------------------------------------------------
     # VoiceService 协议：语音输入
@@ -571,6 +575,7 @@ class VoiceServiceImpl:
                 "total": 0,
                 "started_at": time.monotonic(),
             }
+            self._speech_failure = {}
         thread = threading.Thread(
             target=self._speak_loop,
             args=(speak_id, text, backend, player, cancel, options, on_done, on_error),
@@ -729,7 +734,22 @@ class VoiceServiceImpl:
         """
         with self._lock:
             state = dict(self._speech)
+            failure = dict(self._speech_failure)
+            if failure and time.monotonic() - float(failure.get("at", 0.0)) > _SPEECH_FAILURE_TTL_S:
+                failure = {}
+                self._speech_failure = {}
         if not state:
+            if failure:
+                # 失败也要让界面知道为什么，否则进度条只会静默消失
+                return {
+                    "running": False,
+                    "speak_id": str(failure.get("speak_id", "")),
+                    "phase": "failed",
+                    "index": 0,
+                    "total": 0,
+                    "elapsed": 0.0,
+                    "error": str(failure.get("message", "")),
+                }
             return {
                 "running": False,
                 "speak_id": "",
@@ -806,8 +826,16 @@ class VoiceServiceImpl:
                 if on_done is not None:
                     on_done()
         except Exception as exc:
+            message = f"朗读失败：{exc}"
+            logger.warning("朗读失败（speak_id=%s）：%s", speak_id, exc, exc_info=True)
+            with self._lock:
+                self._speech_failure = {
+                    "speak_id": speak_id,
+                    "message": message,
+                    "at": time.monotonic(),
+                }
             if on_error is not None:
-                on_error(f"朗读失败：{exc}")
+                on_error(message)
         finally:
             with self._lock:
                 if self._speak_id == speak_id:

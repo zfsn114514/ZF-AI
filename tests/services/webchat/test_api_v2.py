@@ -339,12 +339,42 @@ def test_update_open_route(monkeypatch):
     url = "https://github.com/o/r/releases/download/v0.6.0/setup.exe"
     handled, handler = _call("POST", "/api/v2/update/open", body={"url": url})
     assert handled and handler.payload["opened"] == url
+
+
     assert opened == [url]
 
     _, handler = _call("GET", "/api/v2/journal", query={"character_id": ["c1"]})
     assert handler.payload["entries"][0]["date"] == "2026-12-05"
     _, handler = _call("POST", "/api/v2/journal", body={"character_id": "c1", "content": "补写"})
     assert handler.payload["entry"]["source"] == "manual"
+
+
+def test_clipboard_route_writes_text(monkeypatch):
+    from nexus_ai.services import clipboard
+
+    written: list[str] = []
+    monkeypatch.setattr(clipboard, "set_text", lambda text: bool(written.append(text)) or True)
+    text = "你好\r\n第二行"
+    handled, handler = _call("POST", "/api/v2/clipboard", body={"text": text})
+    assert handled and handler.payload["ok"] is True
+    assert written == [text]
+    assert handler.payload["length"] == len(text)
+
+
+def test_clipboard_route_reports_failure(monkeypatch):
+    from nexus_ai.services import clipboard
+
+    monkeypatch.setattr(clipboard, "set_text", lambda text: False)
+    handled, handler = _call("POST", "/api/v2/clipboard", body={"text": "x"})
+    assert handled and handler.payload["ok"] is False
+    assert handler.status == 500
+    assert "剪贴板" in handler.payload["error"]
+
+
+def test_clipboard_route_rejects_non_string():
+    handled, handler = _call("POST", "/api/v2/clipboard", body={"text": 123})
+    assert handled and handler.payload["ok"] is False
+    assert "字符串" in handler.payload["error"]
 
 
 def test_memories_add_update_delete():

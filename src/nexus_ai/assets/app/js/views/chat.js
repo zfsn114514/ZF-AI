@@ -553,7 +553,15 @@ export async function renderChat(root) {
         return;
       }
       if (!alive()) return;
-      if (!state || !state.running) { reset(); return; }
+      if (!state || !state.running) {
+        // 后端把失败原因放在 error 里（保留 30 秒），这里必须提示，
+        // 否则进度条静默消失、用户以为按钮坏了
+        if (state && state.error && (!speakId || !state.speak_id || state.speak_id === speakId)) {
+          toast(state.error, "error", 5200);
+        }
+        reset();
+        return;
+      }
       if (speakId && state.speak_id && state.speak_id !== speakId) { reset(); return; }
       paint(state);
       speechTimers.set(button, setTimeout(tick, 400));
@@ -626,7 +634,7 @@ export async function renderChat(root) {
       ops.append(
         el("button", {
           text: "复制",
-          onclick: () => copyText(message.content || "").then(() => toast("已复制")),
+          onclick: () => copyText(message.content || "").then((ok) => toast(ok ? "已复制" : "复制失败：剪贴板被其它程序占用，请重试", ok ? "ok" : "error")),
         }),
       );
       if (!isUser && message.content) {
@@ -702,7 +710,7 @@ export async function renderChat(root) {
       const ops = el("div", { class: "msg__ops" }, [
         el("button", {
           text: "复制",
-          onclick: () => copyText(message.content || "").then(() => toast("已复制")),
+          onclick: () => copyText(message.content || "").then((ok) => toast(ok ? "已复制" : "复制失败：剪贴板被其它程序占用，请重试", ok ? "ok" : "error")),
         }),
         el("button", {
           text: "朗读",

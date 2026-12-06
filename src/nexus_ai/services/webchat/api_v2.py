@@ -260,6 +260,9 @@ class ApiV2:
                 "GET": lambda: self._update_check(),
                 "POST": lambda: self._update_open(parts[1] if len(parts) > 1 else ""),
             },
+            "clipboard": {
+                "POST": lambda: self._clipboard_write(),
+            },
             "voice": {
                 "GET": lambda: self._voice_status(),
                 "POST": lambda: self._voice_action(parts[1] if len(parts) > 1 else "start"),
@@ -960,6 +963,18 @@ class ApiV2:
         except Exception as exc:  # noqa: BLE001 - 打开浏览器失败要回传给前端
             return self._err(f"打开下载页失败：{exc}")
         self._ok({"opened": url})
+
+    def _clipboard_write(self) -> None:
+        """桌面壳里 ``navigator.clipboard`` 常被裁掉，改由后端写系统剪贴板。"""
+        from nexus_ai.services.clipboard import set_text
+
+        data = self._body()
+        text = data.get("text")
+        if not isinstance(text, str):
+            return self._err("text 必须是字符串")
+        if not set_text(text):
+            return self._err("写系统剪贴板失败（可能被其它程序占用）", 500)
+        self._ok({"length": len(text)})
 
     # ------------------------------------------------------------------
     # 实时语音（复用本机 RealtimeVoiceSession，网页只是遥控器 + 字幕）

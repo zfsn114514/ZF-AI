@@ -320,18 +320,45 @@ export function relTime(value) {
 }
 
 export function copyText(text) {
-  const run = navigator.clipboard?.writeText(text);
-  if (run && run.then) return run.then(() => true).catch(() => fallbackCopy(text));
+  const value = String(text ?? "");
+  // 桌面壳（QtWebEngine / WebView2）里 navigator.clipboard 常年被裁，
+  // 先让本地后端写系统剪贴板，后端不在（纯浏览器打开网页）再退回浏览器 API。
+  return backendCopy(value).then((ok) => (ok ? true : browserCopy(value)));
+}
+
+function backendCopy(text) {
+  let token = "";
+  try { token = sessionStorage.getItem("nexus.token") || ""; } catch (_) {}
+  const payload = { "Content-Type": "application/json" };
+  if (token) payload["X-Access-Token"] = token;
+  return fetch("/api/v2/clipboard", {
+    method: "POST",
+    headers: payload,
+    body: JSON.stringify({ text }),
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => Boolean(data) && data.ok !== false)
+    .catch(() => false);
+}
+
+function browserCopy(text) {
+  try {
+    const run = navigator.clipboard?.writeText(text);
+    if (run && run.then) return run.then(() => true).catch(() => fallbackCopy(text));
+  } catch (_) {}
   return Promise.resolve(fallbackCopy(text));
 }
+
 function fallbackCopy(text) {
   const area = document.createElement("textarea");
   area.value = text;
   area.style.position = "fixed";
   area.style.opacity = "0";
   document.body.append(area);
+  area.focus();
   area.select();
-  try { document.execCommand("copy"); } catch (_) {}
+  let ok = false;
+  try { ok = document.execCommand("copy") === true; } catch (_) { ok = false; }
   area.remove();
-  return true;
+  return ok;
 }

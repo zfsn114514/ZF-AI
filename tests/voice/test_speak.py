@@ -165,6 +165,50 @@ class TestSpeechProgress:
         service.stop_speaking()
         assert service.speech_state()["running"] is False
 
+    def test_failure_is_reported_to_ui(self):
+        """合成失败不能只在日志里：进度接口要带 error，界面才能弹提示。"""
+
+        class BrokenBackend(FakeTTSBackend):
+            def synthesize(self, text, options):
+                raise RuntimeError("模型服务返回 500")
+
+        service = VoiceServiceImpl(tts_backend=BrokenBackend(), player=FakePlayer())
+        speak_id = service.speak("你好。")
+        assert speak_id
+
+        deadline = time.monotonic() + 3.0
+        state = service.speech_state()
+        while time.monotonic() < deadline:
+            state = service.speech_state()
+            if not state["running"]:
+                break
+            time.sleep(0.02)
+
+        assert state["running"] is False
+        assert state["phase"] == "failed"
+        assert state["speak_id"] == speak_id
+        assert "500" in state["error"]
+
+    def test_next_speak_clears_previous_failure(self):
+        class BrokenBackend(FakeTTSBackend):
+            def synthesize(self, text, options):
+                raise RuntimeError("boom")
+
+        service = VoiceServiceImpl(tts_backend=BrokenBackend(), player=FakePlayer())
+        service.speak("你好。")
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if service.speech_state()["phase"] == "failed":
+                break
+            time.sleep(0.02)
+        assert service.speech_state()["phase"] == "failed"
+
+        service._tts = FakeTTSBackend()
+        done = threading.Event()
+        service.speak("再来一次。", on_done=done.set)
+        assert done.wait(3.0)
+        assert service.speech_state()["phase"] != "failed"
+
     def test_model_backend_merges_sentences_into_chunks(self):
         class ModelBackend(FakeTTSBackend):
             name = "model"
