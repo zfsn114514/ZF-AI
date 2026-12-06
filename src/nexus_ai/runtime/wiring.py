@@ -81,11 +81,19 @@ def build_repository_kwargs(
         return extra
 
     # chat：消息仓储（聊天记录必须落库）+ 记忆感知的角色提供器
+    #       + 群聊仓储（网页层据此建群聊服务，共用同一连接池）
     try:
-        extra["chat"] = {
+        from nexus_ai.db.repositories import SQLiteGroupChatRepository
+
+        chat_kwargs: dict[str, Any] = {
             "repository": SqliteChatRepositoryAdapter(db.messages, db.connections),
             "character_provider": character_provider,
         }
+        groups = getattr(db, "groups", None)
+        chat_kwargs["group_repository"] = (
+            groups if groups is not None else SQLiteGroupChatRepository(db.connections)
+        )
+        extra["chat"] = chat_kwargs
     except Exception as exc:  # noqa: BLE001 - 接不上就交回服务自行兜底
         logger.warning("构造聊天仓储适配器失败（%s: %s），聊天将不落库", type(exc).__name__, exc)
 

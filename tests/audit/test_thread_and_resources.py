@@ -23,7 +23,6 @@ import pytest
 
 pytest.importorskip("pytestqt")
 
-from nexus_ai.ui.async_runner import AsyncRunner  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
@@ -106,83 +105,6 @@ def test_bare_qtimer_has_stop_path() -> None:
 
 # ---------------------------------------------------------------------------
 # 运行时验证
-# ---------------------------------------------------------------------------
-
-def test_async_runner_callbacks_land_in_gui_thread(qtbot) -> None:
-    """AsyncRunner 的成功/失败回调必须在 GUI 线程执行（Qt 信号 marshal）。"""
-    runner = AsyncRunner()
-    seen: list[tuple[int, int]] = []  # (value, 是后台线程执行的标志)
-
-    def _work() -> int:
-        assert threading.current_thread() is not threading.main_thread()
-        return 42
-
-    def _ok(v: int) -> None:
-        seen.append((v, threading.current_thread() is not threading.main_thread()))
-
-    runner.run(_work, on_success=_ok)
-    qtbot.waitUntil(lambda: len(seen) >= 1, timeout=5000)
-    value, in_worker = seen[0]
-    assert value == 42
-    assert in_worker is False, "on_success 回调必须经信号 marshal 回 GUI 线程"
-
-    # 错误路径
-    err_seen: list[str] = []
-
-    def _boom() -> None:
-        raise ValueError("boom-in-worker")
-
-    runner.run(_boom, on_error=err_seen.append)
-    qtbot.waitUntil(lambda: bool(err_seen), timeout=5000)
-    assert "boom-in-worker" in err_seen[0]
-
-
-def test_cross_thread_callback_into_chat_vm_converges(qtbot) -> None:
-    """后台线程直接调用 send_message 的回调：信号跨线程投递不崩溃，状态最终收敛。
-
-    这是 interfaces.py 线程契约（回调可能来自任意线程）的运行时验证。
-    """
-    from nexus_ai.ui.viewmodels.chat_vm import ChatViewModel
-    from nexus_ai.ui.viewmodels.mocks import MockChatService
-
-    svc = MockChatService(chunk_delay_ms=10)
-    vm = ChatViewModel(svc)
-
-    class _Char:
-        id = "char-lin"
-        name = "林小柔"
-        avatar_color = ""
-
-    vm.set_character(_Char())
-    qtbot.waitUntil(lambda: len(vm.messages) >= 1, timeout=5000)
-
-    chunks: list[tuple[str, str]] = []
-    finished: list[str] = []
-    vm.stream_chunk.connect(lambda mid, d: chunks.append((mid, d)))
-    vm.stream_finished.connect(finished.append)
-
-    # 直接在后台线程驱动回调链（绕过 QTimer / GUI 线程事件循环）
-    gen_id = svc.send_message(
-        "char-lin",
-        [],
-        "并发测试",
-        on_chunk=lambda d: chunks.append(("direct", d)),
-        on_finished=lambda m: finished.append("direct-finish"),
-        on_error=lambda e: None,
-    )
-    svc._cancelled.add(gen_id)  # 让后台 tick 走取消收敛路径
-    from PySide6.QtWidgets import QApplication
-
-    for _ in range(50):
-        QApplication.processEvents()
-        if finished and chunks:
-            break
-        time.sleep(0.02)
-
-    vm.stop_generation()
-    assert vm._gen_id is None
-    assert vm.is_generating is False
-
 
 def test_mock_chat_service_timer_released_on_finish(qtbot) -> None:
     """MockChatService 正常完成后应停止并释放对应 QTimer（无定时器泄漏）。"""

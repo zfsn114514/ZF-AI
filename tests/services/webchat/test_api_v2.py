@@ -210,12 +210,35 @@ class _App:
     def __init__(self) -> None:
         self._services = _Services()
         self.voice_bridge = _VoiceBridge()
+        self.dictation = _Dictation()
 
     def status(self):
         return {"running": True, "port": 8777, "token_required": False, "lan": False}
 
     def media_url(self, path):
         return "/api/media?path=" + path
+
+
+class _Dictation:
+    def __init__(self) -> None:
+        self.said: list[tuple[str, str]] = []
+        self.progress = {
+            "running": True,
+            "speak_id": "abc",
+            "phase": "synthesizing",
+            "index": 1,
+            "total": 3,
+            "elapsed": 1.2,
+        }
+
+    def speak_text(self, text, character_id=""):
+        if not str(text or "").strip():
+            return {"ok": False, "error": "没有可朗读的文本"}
+        self.said.append((text, character_id))
+        return {"ok": True, "speak_id": "abc"}
+
+    def speak_progress(self):
+        return dict(self.progress)
 
 
 class _VoiceBridge:
@@ -476,4 +499,39 @@ def test_voice_status_and_start():
 
 def test_voice_unknown_action():
     _, handler = _call("POST", "/api/v2/voice/nope")
+    assert handler.status == 404
+
+
+def test_tts_speak_and_progress():
+    _, handler = _call("POST", "/api/v2/tts", body={"text": "你好呀", "character_id": "c1"})
+    assert handler.payload["speak_id"] == "abc"
+    assert handler.app.dictation.said == [("你好呀", "c1")]
+
+    _, handler = _call("GET", "/api/v2/tts", handler=handler)
+    assert handler.payload["running"] is True
+    assert handler.payload["phase"] == "synthesizing"
+    assert handler.payload["index"] == 1
+    assert handler.payload["total"] == 3
+
+    _, handler = _call("POST", "/api/v2/tts", body={"text": "  "}, handler=handler)
+    assert handler.status >= 400
+
+
+def test_memes_lists_categories():
+    handled, handler = _call("GET", "/api/v2/memes")
+    assert handled
+    categories = handler.payload["categories"]
+    assert categories, "内置表情库应有分类"
+    angry = next(item for item in categories if item["key"] == "angry")
+    assert angry["count"] > 0 and angry["label"]
+
+
+def test_memes_category_returns_selectable_images():
+    _, handler = _call("GET", "/api/v2/memes", query={"category": ["angry"]})
+    assert handler.status == 200
+    images = handler.payload["images"]
+    assert images and images[0]["name"]
+    assert images[0]["url"].startswith("/api/media?path=")
+
+    _, handler = _call("GET", "/api/v2/memes", query={"category": ["nope"]})
     assert handler.status == 404

@@ -237,33 +237,84 @@ function openEditor(character, refresh) {
         el("button", {
           class: "icon-btn",
           style: `width:30px;height:30px;border-radius:50%;background:${preset};box-shadow:${preset === color ? "0 0 0 2px #0b0e14, 0 0 0 3px rgba(255,255,255,.5)" : "none"}`,
-          onclick: () => { color = preset; renderSwatches(); preview(); },
+          onclick: () => { color = preset; renderSwatches(); renderPreview(); renderAvatarPick(); },
         }),
       );
     }
   }
+
+  /* 头像图片：选图 → 方形裁剪 → 保存时随角色一起提交 */
+  let avatarUrl = data.avatar_url || "";
+  let pendingAvatar = "";
+  let avatarCleared = false;
+  const avatarPreview = el("div", { class: "avatar-pick__preview" });
+  const avatarFile = el("input", { type: "file", accept: "image/*", hidden: "" });
+  const avatarPickBtn = el("button", { class: "btn btn--sm", type: "button" });
+  const avatarClearBtn = el("button", { class: "btn btn--sm btn--ghost", type: "button", text: "移除" });
+  function renderAvatarPick() {
+    avatarPreview.replaceChildren(
+      avatarNode(nameInput.value || "新", { url: avatarUrl, color, size: "xl" }),
+    );
+    avatarPickBtn.innerHTML = `${icon(avatarUrl ? "refresh" : "plus")}<span>${avatarUrl ? "更换图片" : "上传图片"}</span>`;
+    avatarClearBtn.disabled = !avatarUrl;
+  }
+  avatarPickBtn.addEventListener("click", () => avatarFile.click());
+  avatarClearBtn.addEventListener("click", () => {
+    avatarUrl = "";
+    pendingAvatar = "";
+    avatarCleared = true;
+    renderAvatarPick();
+  });
+  avatarFile.addEventListener("change", async () => {
+    const file = avatarFile.files && avatarFile.files[0];
+    avatarFile.value = "";
+    if (!file) return;
+    if (!/^image\//i.test(file.type)) { toast("请选择图片文件", "error"); return; }
+    if (file.size > 20 * 1024 * 1024) { toast("图片太大，请换一张 20MB 以内的", "error"); return; }
+    try {
+      const dataUrl = await openAvatarCropper(file);
+      if (!dataUrl) return;
+      avatarUrl = dataUrl;
+      pendingAvatar = dataUrl;
+      avatarCleared = false;
+      renderAvatarPick();
+    } catch (error) {
+      toast(error.message || "图片处理失败", "error");
+    }
+  });
   const preview = el("div", { class: "row", style: "gap:12px;padding:4px 0" });
   function renderPreview() {
     preview.innerHTML = "";
     preview.append(
-      avatarNode(nameInput.value || "新", { color, size: "lg" }),
+      avatarNode(nameInput.value || "新", { url: avatarUrl, color, size: "lg" }),
       el("div", { class: "col" }, [
         el("span", { style: "font-size:16px;font-weight:600", text: nameInput.value || "新角色" }),
         el("span", { class: "faint", style: "font-size:12px", text: "角色预览" }),
       ]),
     );
   }
-  nameInput.addEventListener("input", renderPreview);
+  nameInput.addEventListener("input", () => { renderPreview(); renderAvatarPick(); });
   renderSwatches();
   renderPreview();
+  renderAvatarPick();
 
   body.append(
     preview,
+    el("div", { class: "field" }, [
+      el("span", { class: "field__label", text: "头像图片" }),
+      el("div", { class: "avatar-pick" }, [
+        avatarPreview,
+        el("div", { class: "avatar-pick__side" }, [
+          el("div", { class: "row", style: "gap:8px" }, [avatarPickBtn, avatarClearBtn, avatarFile]),
+          el("div", { class: "avatar-pick__note", text: "上传后可拖动、缩放，方形框里看到的就是头像。" }),
+        ]),
+      ]),
+    ]),
     el("div", { class: "field" }, [el("span", { class: "field__label", text: "名字" }), nameInput]),
     el("div", { class: "field" }, [el("span", { class: "field__label", text: "人格设定" }), personaInput]),
     el("div", { class: "field" }, [el("span", { class: "field__label", text: "开场白" }), greetingInput]),
     el("div", { class: "field" }, [el("span", { class: "field__label", text: "标签" }), tagsInput]),
-    el("div", { class: "field" }, [el("span", { class: "field__label", text: "头像颜色" }), swatches]),
+    el("div", { class: "field" }, [el("span", { class: "field__label", text: "头像底色" }), swatches]),
   );
 
   const footer = el("div", { class: "row", style: "width:100%;justify-content:flex-end" }, [
@@ -285,7 +336,7 @@ function openEditor(character, refresh) {
     const tags = tagsInput.value.split(/[，,、\s]+/).map((t) => t.trim()).filter(Boolean).slice(0, 8);
     saveBtn.disabled = true;
     try {
-      await api.saveCharacter(
+      const result = await api.saveCharacter(
         {
           name,
           persona: personaInput.value.trim(),
@@ -295,6 +346,10 @@ function openEditor(character, refresh) {
         },
         isNew ? "" : character.id,
       );
+      const savedId = (result && result.character && result.character.id) || (character && character.id) || "";
+      if (savedId && (pendingAvatar || avatarCleared)) {
+        await api.uploadAvatar(savedId, pendingAvatar, !pendingAvatar);
+      }
       toast(isNew ? "角色已创建" : "已保存");
       sheet.close();
       refresh();
@@ -305,4 +360,168 @@ function openEditor(character, refresh) {
     }
   });
   setTimeout(() => nameInput.focus(), 60);
+}
+
+/**
+ * 方形头像裁剪器：拖动平移、滚轮 / 滑块缩放，确认后导出 512×512 的 dataURL。
+ * 取消 / 关闭 / Esc 返回 null。
+ */
+function openAvatarCropper(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = el("img", { class: "crop-stage__img", alt: "", draggable: "false" });
+    const stage = el("div", { class: "crop-stage", title: "拖动图片调整位置" }, [
+      img,
+      el("div", { class: "crop-stage__grid", "aria-hidden": "true" }),
+      el("div", { class: "crop-stage__frame", "aria-hidden": "true" }),
+    ]);
+    const zoomLabel = el("span", { class: "crop-zoom__value", text: "100%" });
+    const zoomOut = el("button", { class: "crop-zoom__btn", type: "button", text: "−", "aria-label": "缩小" });
+    const zoomIn = el("button", { class: "crop-zoom__btn", type: "button", text: "＋", "aria-label": "放大" });
+    const slider = el("input", {
+      class: "crop-zoom__range", type: "range", min: "1", max: "4", step: "0.01", value: "1",
+      "aria-label": "缩放图片",
+    });
+    const body = el("div", { class: "avatar-crop" }, [
+      stage,
+      el("div", { class: "crop-zoom" }, [zoomOut, slider, zoomIn, zoomLabel]),
+      el("p", { class: "avatar-crop__hint", text: "拖动图片选位置，滚轮或滑块缩放；方形框内就是最终头像。" }),
+    ]);
+    const footer = el("div", { class: "row", style: "width:100%" }, [
+      el("span", { class: "faint", style: "font-size:12px", text: "导出 512 × 512" }),
+      el("span", { class: "grow" }),
+      el("button", { class: "btn btn--ghost", type: "button", text: "取消" }),
+      el("button", { class: "btn btn--primary", type: "button", text: "确定" }),
+    ]);
+
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      URL.revokeObjectURL(objectUrl);
+      resolve(value);
+    };
+    const sheet = openSheet({
+      title: "调整头像",
+      sub: "移动到合适的位置，再点确定",
+      body,
+      footer,
+      onClose: () => finish(null),
+    });
+    const [cancelBtn, okBtn] = footer.querySelectorAll("button");
+    cancelBtn.addEventListener("click", () => { finish(null); sheet.close(); });
+
+    let size = 0;
+    let base = 1;
+    let scale = 1;
+    let x = 0;
+    let y = 0;
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    function apply(nextScale) {
+      if (!size) return;
+      if (nextScale !== undefined) scale = nextScale;
+      const width = img.naturalWidth * scale;
+      const height = img.naturalHeight * scale;
+      const maxX = Math.max(0, (width - size) / 2);
+      const maxY = Math.max(0, (height - size) / 2);
+      x = clamp(x, -maxX, maxX);
+      y = clamp(y, -maxY, maxY);
+      img.style.width = `${width}px`;
+      img.style.height = `${height}px`;
+      img.style.left = `${(size - width) / 2 + x}px`;
+      img.style.top = `${(size - height) / 2 + y}px`;
+      const ratio = scale / base;
+      slider.value = ratio.toFixed(2);
+      zoomLabel.textContent = `${Math.round(ratio * 100)}%`;
+    }
+
+    /* 以 anchor（舞台坐标）为不动点缩放，默认舞台中心 */
+    function zoomTo(nextScale, anchor) {
+      if (!size) return;
+      const target = clamp(nextScale, base, base * 4);
+      if (Math.abs(target - scale) < 0.0001) return;
+      const ax = anchor ? anchor.x : size / 2;
+      const ay = anchor ? anchor.y : size / 2;
+      const cx = size / 2 + x;
+      const cy = size / 2 + y;
+      const nx = (ax - cx) / scale;
+      const ny = (ay - cy) / scale;
+      scale = target;
+      x = ax - nx * scale - size / 2;
+      y = ay - ny * scale - size / 2;
+      apply();
+    }
+
+    let dragging = null;
+    stage.addEventListener("pointerdown", (event) => {
+      if (!size) return;
+      dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add("is-dragging");
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!dragging || dragging.id !== event.pointerId) return;
+      x += event.clientX - dragging.x;
+      y += event.clientY - dragging.y;
+      dragging.x = event.clientX;
+      dragging.y = event.clientY;
+      apply();
+    });
+    const stopDrag = (event) => {
+      if (!dragging || dragging.id !== event.pointerId) return;
+      dragging = null;
+      stage.classList.remove("is-dragging");
+      if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    };
+    stage.addEventListener("pointerup", stopDrag);
+    stage.addEventListener("pointercancel", stopDrag);
+    stage.addEventListener("wheel", (event) => {
+      if (!size) return;
+      event.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      zoomTo(scale * Math.exp(-event.deltaY * 0.0016), {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      });
+    }, { passive: false });
+
+    slider.addEventListener("input", () => zoomTo(base * Number(slider.value || 1)));
+    zoomOut.addEventListener("click", () => zoomTo(scale / 1.15));
+    zoomIn.addEventListener("click", () => zoomTo(scale * 1.15));
+
+    okBtn.addEventListener("click", () => {
+      if (!size || !img.naturalWidth) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { toast("当前环境不支持画布裁剪", "error"); return; }
+      const sw = size / scale;
+      const sx = (img.naturalWidth * scale / 2 - size / 2 - x) / scale;
+      const sy = (img.naturalHeight * scale / 2 - size / 2 - y) / scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sw, 0, 0, 512, 512);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      finish(dataUrl);
+      sheet.close();
+    });
+
+    img.addEventListener("load", () => {
+      size = stage.clientWidth || 0;
+      if (!size) { reject(new Error("裁剪区域没有初始化")); sheet.close(); return; }
+      base = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+      scale = base;
+      x = 0;
+      y = 0;
+      apply();
+    });
+    img.addEventListener("error", () => {
+      toast("图片加载失败，换一张试试", "error");
+      sheet.close();
+    });
+    img.src = objectUrl;
+  });
 }

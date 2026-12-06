@@ -304,13 +304,13 @@ class ModelTTSConfig:
     api_key: str = ""
     model: str = "tts-1"
     response_format: str = "wav"
-    timeout_s: float = 60.0
+    timeout_s: float = 120.0
     default_voice: str = ""
     #: 启动本地语音服务的命令（整行，按 shell 语义拆分）。例如
     #: ``C:\AI\TTS\environment\Scripts\python.exe C:\AI\TTS\server.py --port 8890``
     start_command: str = ""
     #: 等待本地服务就绪的最长时间（秒）
-    start_timeout_s: float = 60.0
+    start_timeout_s: float = 120.0
 
     def normalized_base(self) -> str:
         """去掉尾部斜杠；地址本身不做其它改写（路径可能带前缀）。"""
@@ -365,6 +365,9 @@ class ModelTTSBackend:
         self._transport = transport
         #: 自己拉起的本地服务进程（退出时随父进程一起回收）
         self._started_process: Any = None
+        #: 服务端给的默认音色缓存（Qwen3-TTS 的 clone/voicedesign 必须带 voice）
+        self._voice_cache: str = ""
+        self._voice_cache_at: float = 0.0
 
     # -- 本地服务自动拉起 ----------------------------------------------
     def _service_alive(self, timeout: float = 3.0) -> bool:
@@ -508,6 +511,49 @@ class ModelTTSBackend:
             return []
         return _voices_from_payload(payload)
 
+    def _default_voice_for_model(self) -> str:
+        """给 Qwen3-TTS 的 clone / voicedesign 选一个服务端默认音色。
+
+        这两类模型**没有内置音色**：请求里不带 ``voice`` 时服务端会直接 500
+        （clone 缺 ref_audio、voicedesign 缺 instruct），表现为"识别到了但
+        半天不回复"。这里从 ``/models`` 的 ``voices`` 里挑第一个。
+        """
+        model = self._config.model.strip() or "tts-1"
+        if model not in ("qwen3-tts-clone", "qwen3-tts-voicedesign"):
+            return ""
+        now = time.monotonic()
+        if self._voice_cache and now - self._voice_cache_at < 300:
+            return self._voice_cache
+        try:
+            with self._client(5.0) as client:
+                response = client.get(self._url("/models"), headers=self._headers())
+                if response.status_code < 400:
+                    payload = response.json()
+                    data = payload.get("data") if isinstance(payload, dict) else None
+                    for item in data or []:
+                        if not isinstance(item, dict) or item.get("id") != model:
+                            continue
+                        voices = item.get("voices")
+                        if isinstance(voices, list):
+                            for voice in voices:
+                                if isinstance(voice, str) and voice.strip():
+                                    self._voice_cache = voice.strip()
+                                    self._voice_cache_at = now
+                                    logger.info(
+                                        "模型语音服务未指定音色，自动选用 %s 的默认音色 %s",
+                                        model,
+                                        self._voice_cache,
+                                    )
+                                    return self._voice_cache
+        except Exception as exc:  # noqa: BLE001 - 自动选音色失败不阻断手动配置
+            logger.debug("读取模型默认音色失败：%s", exc)
+        # 连不上 / 服务端没列出 voices 时，给 Qwen3-TTS 的已知默认音色兜底。
+        if model == "qwen3-tts-clone":
+            return "baotao-clone"
+        if model == "qwen3-tts-voicedesign":
+            return "baotao"
+        return ""
+
     def synthesize(
         self, text: str, options: TTSOptions | None = None
     ) -> Iterator[bytes]:
@@ -525,6 +571,9 @@ class ModelTTSBackend:
         if voice.startswith("nexus:voicedesign:"):
             model = "qwen3-tts-voicedesign"
             voice = voice.removeprefix("nexus:voicedesign:").strip()
+        # Qwen3-TTS 的 clone / voicedesign 没有内置音色，空 voice 会 500。
+        if not voice:
+            voice = self._default_voice_for_model()
         payload: dict[str, Any] = {
             "model": model,
             "input": text,

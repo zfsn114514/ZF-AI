@@ -8,11 +8,11 @@
 主控 / Agent 01 的 bootstrap 只需要：
 
     from nexus_ai.runtime.registry import ServiceRegistry
-    from nexus_ai.ui.app import create_main_window
+    from nexus_ai.ui.web_window import WebShellWindow
 
     registry = ServiceRegistry(extra_kwargs={"chat": {"repository": chat_repo}})
     services = registry.build_services()
-    window = create_main_window(services=services)
+    window = WebShellWindow(services, port=8777)
 """
 from nexus_ai.runtime.adapters import (
     SqliteCharacterRepositoryAdapter,

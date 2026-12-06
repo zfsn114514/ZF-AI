@@ -194,8 +194,36 @@ public class SettingsView extends LinearLayout {
         });
         dataBox.addView(clearAll);
 
-        TextView about = Ui.text(context, "ZF AI  安卓版 2.0.0", Ui.MUTED, 12, false);
+        TextView about = Ui.text(context,
+                "ZF AI  安卓版 " + UpdateChecker.currentVersion(context), Ui.MUTED, 12, false);
         dataBox.addView(about);
+
+        final TextView checkUpdate = Ui.text(context, "检查更新（GitHub）", Ui.ACCENT, 13, false);
+        checkUpdate.setPadding(0, Ui.dp(context, 7), 0, Ui.dp(context, 8));
+        checkUpdate.setClickable(true);
+        checkUpdate.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                checkUpdate.setText("正在检查 GitHub…");
+                checkUpdate.setTextColor(Ui.MUTED);
+                checkUpdate.setClickable(false);
+                new UpdateChecker().check(getContext(), new UpdateChecker.Callback() {
+                    @Override
+                    public void onResult(final UpdateChecker.Info info) {
+                        checkUpdate.setText("检查更新（GitHub）");
+                        checkUpdate.setTextColor(Ui.ACCENT);
+                        checkUpdate.setClickable(true);
+                        showUpdateResult(info);
+                    }
+                });
+            }
+        });
+        dataBox.addView(checkUpdate);
+        TextView feed = Ui.text(context, "更新来自 github.com/" + UpdateChecker.REPO,
+                Ui.MUTED, 11, false);
+        feed.setPadding(0, 0, 0, Ui.dp(context, 10));
+        dataBox.addView(feed);
+
         TextView note = Ui.text(context,
                 "数据只存在这台手机上；模型请求直接发往你填的服务地址，不经过第三方。",
                 Ui.MUTED, 11, false);
@@ -392,6 +420,86 @@ public class SettingsView extends LinearLayout {
             getContext().startActivity(Intent.createChooser(intent, "导出聊天记录"));
         } catch (Exception e) {
             host.toast("没有可以接收文本的应用");
+        }
+    }
+
+    /** 检查更新的结果对话框：有新版本给下载按钮，其余情况给发布页入口。 */
+    private void showUpdateResult(final UpdateChecker.Info info) {
+        AlertDialog.Builder b = new AlertDialog.Builder(getContext());
+        if (info.state == UpdateChecker.STATE_UPDATE) {
+            StringBuilder msg = new StringBuilder();
+            msg.append("当前版本 ").append(blank(info.current)).append(" → 最新 ")
+                    .append(info.latest);
+            if (info.notes != null && !info.notes.isEmpty()) {
+                msg.append("\n\n").append(info.notes);
+            }
+            b.setTitle("发现新版本 " + info.latest);
+            b.setMessage(msg.toString());
+            b.setNegativeButton("稍后", null);
+            b.setPositiveButton("去下载", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openUrl(info.downloadUrl);
+                }
+            });
+        } else if (info.state == UpdateChecker.STATE_LATEST) {
+            b.setTitle("已是最新版本");
+            b.setMessage("当前 " + blank(info.current) + " 已经是最新版本。\n\n来源："
+                    + sourceLabel(info.source));
+            b.setNegativeButton("关闭", null);
+            b.setPositiveButton("打开发布页", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openUrl(UpdateChecker.RELEASES_PAGE);
+                }
+            });
+        } else if (info.state == UpdateChecker.STATE_NO_ANDROID) {
+            b.setTitle("GitHub 上还没有安卓安装包");
+            b.setMessage("仓库里的 Release 目前只有桌面版。等发布安卓版"
+                    + "（tag 带 android、资产里放 .apk）后，这里就能检测到。");
+            b.setNegativeButton("关闭", null);
+            b.setPositiveButton("打开发布页", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openUrl(UpdateChecker.RELEASES_PAGE);
+                }
+            });
+        } else {
+            b.setTitle("检查更新失败");
+            b.setMessage(info.error == null || info.error.isEmpty()
+                    ? "网络不可用，稍后再试" : info.error);
+            b.setNegativeButton("关闭", null);
+            b.setPositiveButton("打开发布页", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openUrl(UpdateChecker.RELEASES_PAGE);
+                }
+            });
+        }
+        b.show();
+    }
+
+    private static String blank(String s) {
+        return s == null || s.isEmpty() ? "未知" : s;
+    }
+
+    private static String sourceLabel(String source) {
+        if ("api".equals(source)) return "GitHub API";
+        if ("atom".equals(source)) return "发布页（API 限流兜底）";
+        return "GitHub";
+    }
+
+    private void openUrl(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            host.toast("没有可打开的链接");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+        } catch (Exception e) {
+            host.toast("没有可以打开链接的应用");
         }
     }
 

@@ -137,7 +137,22 @@ def test_linked_image_directory_not_followed(tmp_path,blank):
     (external/'secret.png').write_bytes(b'PRIVATE-EXTERNAL-BYTES')
     (root/'cache').mkdir()
     linked = root/'cache'/'avatars'
-    linked.symlink_to(external,target_is_directory=True)
+    try:
+        linked.symlink_to(external,target_is_directory=True)
+    except OSError:
+        # Windows 未开启开发者模式时目录 symlink 需要管理员权限；
+        # junction 是等价的目录重解析点且无需提权。两者都失败则跳过。
+        import subprocess
+
+        if not linked.exists():
+            made = subprocess.run(
+                ['cmd','/c','mklink','/J',str(linked),str(external)],
+                capture_output=True, text=True,
+            )
+            if not linked.exists():
+                pytest.skip(f'当前环境无法创建目录链接: {made.stdout or made.stderr}')
+        if not (linked/'secret.png').exists():
+            pytest.skip('目录链接已创建但无法访问目标内容')
     db = Database(root/'nexus.db')
     try:
         with db.transaction() as c:

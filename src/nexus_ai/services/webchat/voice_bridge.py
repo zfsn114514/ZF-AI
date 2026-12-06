@@ -112,6 +112,9 @@ class VoiceBridge:
             history=history,
             tts_options=self._tts_options(character),
             mode=mode,
+            # 实时识别后端在 continuous=True 时可能只出 partial、不吐 final；
+            # 网页语音改成每句一次性识别，final 后立刻重新开麦。
+            continuous=False,
         )
         with self._lock:
             self._session = session
@@ -229,10 +232,14 @@ class VoiceBridge:
             rate = self._setting("voice.tts_rate", 0)
         if volume is None:
             volume = self._setting("voice.tts_volume", 80)
+        backend = str(self._setting("voice.tts_backend", "system") or "system")
         return {
             "voice": voice_name,
             "rate": int(rate or 0),
             "volume": int(volume if volume is not None else 80),
+            # 本机 Qwen3-TTS 每句约 20 秒，按逗号切会把一句话拆成十几次合成，
+            # 用户就会觉得"半天不理人"；只有系统 SAPI 才按逗号抢首句。
+            "split_commas": backend != "model",
         }
 
     def _callbacks(self) -> RealtimeCallbacks:

@@ -128,6 +128,60 @@ class TestSpeak:
         assert errors and "没有输出设备" in errors[0]
 
 
+class TestSpeechProgress:
+    """界面轮询的进度快照：第几段 / 共几段 / 阶段。"""
+
+    def test_idle_state_when_not_speaking(self):
+        service = VoiceServiceImpl(tts_backend=FakeTTSBackend(), player=FakePlayer())
+        state = service.speech_state()
+        assert state["running"] is False
+        assert state["phase"] == "idle"
+
+    def test_progress_reports_segment_index_and_total(self):
+        service = VoiceServiceImpl(tts_backend=FakeTTSBackend(delay_s=0.25), player=FakePlayer())
+        speech_id = service.speak("第一句。第二句。第三句。")
+        assert speech_id
+
+        seen = []
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            state = service.speech_state()
+            if state["running"] and state["phase"] == "synthesizing":
+                seen.append((state["speak_id"], state["index"], state["total"]))
+            if not state["running"]:
+                break
+            time.sleep(0.02)
+
+        assert seen, "朗读过程中应能读到合成进度"
+        assert all(sid == speech_id for sid, _i, _t in seen)
+        assert all(_total == 3 for _sid, _i, _total in seen)
+        assert seen[-1][1] >= 1
+        assert service.speech_state()["running"] is False
+
+    def test_progress_cleared_after_stop(self):
+        service = VoiceServiceImpl(tts_backend=FakeTTSBackend(delay_s=0.5), player=FakePlayer())
+        service.speak("很长的一句话。")
+        assert service.speech_state()["running"] is True
+        service.stop_speaking()
+        assert service.speech_state()["running"] is False
+
+    def test_model_backend_merges_sentences_into_chunks(self):
+        class ModelBackend(FakeTTSBackend):
+            name = "model"
+
+        tts = ModelBackend(delay_s=0.05)
+        player = FakePlayer()
+        service = VoiceServiceImpl(tts_backend=tts, player=player)
+        done = threading.Event()
+        text = "啊" * 40 + "。" + "哦" * 40 + "。" + "呀" * 40 + "。"
+        service.speak(text, on_done=done.set)
+        assert done.wait(5.0)
+        # 每段 ≤120 字：41 + 41 = 82 合并，第三句再起一段 → 2 段
+        assert len(tts.calls) == 2
+        assert all(len(call) <= 120 for call in tts.calls)
+        assert len(player.played) == 2
+
+
 if __name__ == "__main__":
     import pytest
 

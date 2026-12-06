@@ -1,6 +1,6 @@
 /* 应用入口：导航、路由、命令面板。 */
 
-import { state, loadCharacters, loadCharacters as _load, selectCharacter } from "./store.js";
+import { state, loadCharacters, loadCharacters as _load, loadGroups, selectCharacter, selectGroup } from "./store.js";
 import { $, el, icon, toast, openSheet, escapeHtml } from "./ui.js";
 import { renderChat, disposeChat } from "./views/chat.js";
 import { renderCharacters } from "./views/characters.js";
@@ -101,6 +101,7 @@ function openPalette() {
 
   const items = [
     ...ROUTES.map((r) => ({ type: "page", key: r.key, label: r.label, icon: r.icon, hint: "页面" })),
+    ...state.groups.map((g) => ({ type: "group", key: g.id, label: g.name, icon: "users", hint: "群聊" })),
     ...state.characters.map((c) => ({ type: "character", key: c.id, label: c.name, icon: "chat", hint: "角色" })),
   ];
   let filtered = items;
@@ -124,7 +125,10 @@ function openPalette() {
   function choose(item) {
     close();
     if (item.type === "page") location.hash = `#/${item.key}`;
-    else {
+    else if (item.type === "group") {
+      selectGroup(item.key);
+      location.hash = "#/chat";
+    } else {
       selectCharacter(item.key);
       location.hash = "#/chat";
     }
@@ -213,6 +217,7 @@ function kv(label, value) {
   }
   try {
     await loadCharacters();
+    await loadGroups();
   } catch (error) {
     console.error(error);
   }

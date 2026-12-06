@@ -45,8 +45,56 @@ __all__ = [
 #: 句子边界（中英文标点 + 换行）——逗号也算，因为流式朗读要尽早开口
 _SENTENCE_END = re.compile(r"[。！？!?；;，,、\n]")
 
+#: 强句子边界：本地大模型 TTS 每合成一句要 20 秒左右，按逗号切会把
+#: 一段几十字的回复拆成十几次请求，用户就会觉得"半天不理人"。
+_STRONG_SENTENCE_END = re.compile(r"[。！？!?；;\n]")
+
 #: 句子最短长度（太短的碎片不单独朗读，避免"嗯"这种噪声被念出来）
 _MIN_SENTENCE_CHARS = 2
+
+#: 语音模式附加指令：TTS 很慢，先让模型说短句，避免动作描写被念出来。
+_VOICE_STYLE_INSTRUCTION = (
+    "【语音通话模式】现在是在实时语音通话，不是在打字聊天。"
+    "只准回一句很短的话，最多 12 个字，直接回应对方。"
+    "不要写动作描写、括号旁白、颜文字、表情符号或英文拟声词。"
+)
+
+
+#: 朗读文本最长字数——本地 Qwen TTS 每多一个字就多几秒，语音只念重点。
+VOICE_SPEAK_MAX_CHARS = 20
+
+
+def shorten_for_speech(text: str, max_chars: int = VOICE_SPEAK_MAX_CHARS) -> str:
+    """把朗读文本压到一句话以内；界面仍显示完整回复。"""
+    text = clean_for_speech(text)
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max_chars]
+    for sep in ("。", "！", "？", "；", "，", ",", "!", "?", ";", "、", " "):
+        idx = cut.rfind(sep)
+        if idx >= 6:
+            cut = cut[:idx]
+            break
+    return cut.rstrip("。！？；，,!?;、 ").strip()
+
+
+def clean_for_speech(text: str) -> str:
+    """去掉不适合朗读的内容（动作旁白、Markdown、表情符号等）。
+
+    只影响朗读，不改界面上显示的原文。模型偶尔会输出
+    ``(歪头吐舌头)``、``&meow`` 这类内容，TTS 会照读，既慢又怪。
+    """
+    text = str(text or "")
+    # 括号里的动作/旁白：中文、英文括号都去掉（最多匹配 100 字，避免跨句）
+    text = re.sub(r"[（(][^）)]{0,100}[）)]", "", text)
+    # Markdown / 装饰符号
+    text = re.sub(r"[*_~`#>\[\]{}|]", "", text)
+    # 英文实体/拟声词：&meow、&amp; 之类
+    text = re.sub(r"&[A-Za-z][A-Za-z0-9]*;?", "", text)
+    # 常见表情与颜文字符号（保留中文、英文、数字和基本标点）
+    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip(" \t\r\n，,、；;：:")
 
 
 class RealtimeState:
@@ -105,10 +153,15 @@ class _Reply:
     finished: bool = False
 
 
-def split_for_speech(text: str) -> tuple[list[str], str]:
+def split_for_speech(
+    text: str, *, split_commas: bool = True
+) -> tuple[list[str], str]:
     """把增量文本切成"可以朗读的整句"和"剩下的尾巴"。
 
-    标点**保留**在句子里（语调靠它），逗号也算断句点——流式朗读要尽早开口。
+    标点**保留**在句子里（语调靠它）。``split_commas=True`` 时逗号也算
+    断句点，流式朗读能尽早开口；本地大模型 TTS 很慢，调用方应传
+    ``False``，只在句号/问号/感叹号等强边界断句，避免一句话被拆成
+    十几次 20 秒的合成请求。
 
     Returns:
         ``(句子列表, 剩余尾巴)``。
@@ -117,7 +170,8 @@ def split_for_speech(text: str) -> tuple[list[str], str]:
         return [], ""
     sentences: list[str] = []
     start = 0
-    for match in _SENTENCE_END.finditer(text):
+    pattern = _SENTENCE_END if split_commas else _STRONG_SENTENCE_END
+    for match in pattern.finditer(text):
         chunk = text[start : match.end()].strip()
         if chunk:
             sentences.append(chunk)
@@ -148,6 +202,7 @@ class RealtimeVoiceSession:
         history: list | None = None,
         tts_options: dict | None = None,
         mode: str = "s2s",
+        continuous: bool | None = None,
     ) -> None:
         self._voice = voice
         self._chat = chat
@@ -155,9 +210,17 @@ class RealtimeVoiceSession:
         self._cb = callbacks or RealtimeCallbacks()
         self._history: list = list(history or [])
         self._tts_options = dict(tts_options or {})
+        # 本地大模型 TTS 每句 20 秒左右：默认不按逗号切，避免一句话拆成十几次合成。
+        self._split_commas = bool(self._tts_options.pop("split_commas", True))
         self._mode = mode if mode in ("s2s", "turn") else "s2s"
-        #: s2s 持续聆听；turn 一句一答，回复播放完再重新开麦
-        self._listen_continuous = self._mode == "s2s"
+        #: 默认沿用 ASR 的持续聆听；网页语音桥会显式传 ``False``，改成
+        #: "每句一次性识别 + final 后立刻重新开麦"，避免某些实时识别后端
+        #: 在连续模式下一直出 partial、永远不吐 final。
+        self._listen_continuous = (
+            self._mode == "s2s" if continuous is None else bool(continuous)
+        )
+        #: s2s 且非连续识别时，一句话结束后马上重新开麦，保证可以插话。
+        self._auto_relisten = self._mode == "s2s" and not self._listen_continuous
 
         self._lock = threading.RLock()
         self._state = RealtimeState.IDLE
@@ -261,12 +324,10 @@ class RealtimeVoiceSession:
         避免和 barge-in / stop 竞态时重复开麦。
         """
         with self._lock:
-            if (
-                not self._running
-                or self._listen_continuous
-                or self._speaking
-                or self._speech_queue
-            ):
+            if not self._running or self._listen_continuous:
+                return
+            # turn 模式必须等这一轮彻底说完再开麦；s2s 允许边说边听（插话）。
+            if self._mode == "turn" and (self._speaking or self._speech_queue):
                 return
         listen = getattr(self._voice, "start_listening", None)
         if not callable(listen):
@@ -356,6 +417,7 @@ class RealtimeVoiceSession:
         """更新朗读参数（音色 / 语速 / 音量）。"""
         with self._lock:
             self._tts_options = dict(options or {})
+            self._split_commas = bool(self._tts_options.pop("split_commas", True))
 
     def history(self) -> list:
         with self._lock:
@@ -371,6 +433,10 @@ class RealtimeVoiceSession:
             return
         with self._lock:
             if not self._running:
+                return
+            # 刚说完一句时，麦克风可能还残留尾音；1 秒内不当作插话，
+            # 否则 s2s 一开麦就会把刚发出的回复立刻取消。
+            if self._auto_relisten and time.monotonic() - self._barge_at < 1.0:
                 return
         # 人物正在说话 **或正在想** 时用户开口 → 打断
         if self._state in (RealtimeState.SPEAKING, RealtimeState.THINKING):
@@ -393,6 +459,7 @@ class RealtimeVoiceSession:
             if not running:
                 return
             self._last_user_text = text
+            self._barge_at = time.monotonic()
         if self.state in (RealtimeState.THINKING, RealtimeState.SPEAKING):
             self.cancel_reply()
         if self._cb.on_user_text is not None:
@@ -404,6 +471,9 @@ class RealtimeVoiceSession:
             return
         self._set_state(RealtimeState.THINKING)
         self._request_reply(text)
+        # s2s：不等回复说完，立刻重新开麦，用户随时可以插话。
+        if self._auto_relisten:
+            self._restart_listening()
 
     def _on_error(self, message: str) -> None:
         with self._lock:
@@ -439,7 +509,16 @@ class RealtimeVoiceSession:
             if recorder is not None:
                 recorder(self._character_id, user_message)
             self._history.append(user_message)
-            history = list(self._history)
+            # 只在发给模型时带上语音短句约束，不写进会话历史，避免影响文字聊天。
+            history = [
+                ChatMessage(
+                    id="voice-style",
+                    role="system",
+                    content=_VOICE_STYLE_INSTRUCTION,
+                    timestamp="",
+                ),
+                *self._history,
+            ]
             self._reply_sequence += 1
             reply = _Reply(token=self._reply_sequence)
             self._reply = reply
@@ -500,7 +579,10 @@ class RealtimeVoiceSession:
                 return
             reply.pending += delta
             pending = reply.pending
-        sentences, tail = split_for_speech(pending)
+            split_commas = self._split_commas
+        sentences, tail = split_for_speech(pending, split_commas=split_commas)
+        # 朗读前清掉动作旁白/表情符号；空句直接丢弃，别让 TTS 念括号。
+        sentences = [s for s in (clean_for_speech(x) for x in sentences) if s]
         if not sentences:
             return
         with self._lock:
@@ -526,6 +608,7 @@ class RealtimeVoiceSession:
             reply_text = reply.text
         if not tail.strip() and not has_streamed_text and reply_text:
             tail = reply_text
+        tail = clean_for_speech(tail)
         if tail.strip():
             with self._lock:
                 if self._reply is not reply or reply.cancelled:
@@ -545,7 +628,11 @@ class RealtimeVoiceSession:
         with self._lock:
             if self._is_current_reply(token) and not self._speaking:
                 self._set_state(RealtimeState.LISTENING)
-        if not self._speech_queue:
+        if (
+            not self._speech_queue
+            and not self._speaking
+            and self._mode == "turn"
+        ):
             self._restart_listening()
 
     # ------------------------------------------------------------------
@@ -567,9 +654,12 @@ class RealtimeVoiceSession:
             return
         self._set_state(RealtimeState.SPEAKING)
         options = dict(self._tts_options)
+        spoken = shorten_for_speech(sentence)
+        if not spoken:
+            spoken = sentence
         try:
             speak(
-                sentence,
+                spoken,
                 on_done=lambda: self._on_speech_done(reply.token, chunk, sentence),
                 on_error=lambda message: self._on_speech_error(reply.token, message),
                 **options,
@@ -604,8 +694,9 @@ class RealtimeVoiceSession:
             self._pump_speech()
             return
         if reply.finished:
-            # turn 模式：这一轮彻底说完，重新开麦听下一句；s2s 模式是空操作。
-            self._restart_listening()
+            # turn 模式：这一轮彻底说完，重新开麦听下一句；s2s 已经提前开麦。
+            if self._mode == "turn":
+                self._restart_listening()
         self._set_state(RealtimeState.LISTENING if reply.finished else RealtimeState.THINKING)
 
     def _on_speech_error(self, token: int, message: str) -> None:

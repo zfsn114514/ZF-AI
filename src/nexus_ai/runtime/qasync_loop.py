@@ -5,11 +5,10 @@
 ZF AI 的 UI 主循环即 asyncio 循环：主控用 ``qasync.QEventLoop(app)``
 作为全局事件循环后，Qt 事件与协程共用同一线程（GUI 线程）。
 
-服务层协程如何被安全调度（与 ``nexus_ai.ui.async_runner.schedule_coro``
-的兼容逻辑对齐）
---------------------------------------------------------------------
+服务层协程如何被安全调度
+------------------------
 * **GUI 线程**：qasync 循环安装后，``asyncio.get_running_loop()`` 返回的就是
-  qasync 循环，``schedule_coro`` / ``loop.create_task`` 直接可用。
+  qasync 循环，``loop.create_task`` 直接可用。
 * **工作线程**（服务回调、QThreadPool 任务等）：**禁止**在工作线程直接
   ``create_task`` 或 ``asyncio.run`` 操纵 UI 相关对象；应使用
   :func:`submit_to_loop`（内部为 ``asyncio.run_coroutine_threadsafe``）把协程

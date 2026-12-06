@@ -50,7 +50,15 @@ class _FakeSearch:
         return f"【网页正文】{page.title}\n来源：{page.url}\n{page.text}"
 
 
-def _run(monkeypatch, script, search, *, text: str = "开封今天天气怎么样？", auto_fetch=None):
+def _run(
+    monkeypatch,
+    script,
+    search,
+    *,
+    text: str = "开封今天天气怎么样？",
+    auto_fetch=None,
+    web_search: bool = True,
+):
     """按 ``script`` 依次返回每轮 complete_chat 的结果。"""
     calls = {"n": 0}
     seen_messages: list[list[dict]] = []
@@ -77,7 +85,7 @@ def _run(monkeypatch, script, search, *, text: str = "开封今天天气怎么�
 
     svc = ChatServiceImpl(InMemoryChatRepository(), defaults=ChatRequestDefaults())
     svc.attach_search_service(search)
-    overrides = {"web_search": True}
+    overrides = {"web_search": web_search}
     if auto_fetch is not None:
         overrides["web_auto_fetch"] = auto_fetch
     svc.attach_defaults_resolver(
@@ -189,9 +197,40 @@ def test_tool_loop_stops_at_round_limit(monkeypatch):
 
 def test_no_search_when_tool_not_requested(monkeypatch):
     search = _FakeSearch()
-    seen, _ = _run(monkeypatch, [_STOP], search)
+    seen, _ = _run(monkeypatch, [_STOP], search, text="你好")
     assert search.queries == [] and search.urls == []
-    assert len(seen) == 1
+    assert len(seen) == 0, "不需要联网时不该先跑工具探测"
+
+
+def test_explicit_fresh_query_falls_back_without_tool_call(monkeypatch):
+    """模型带了工具却不用：明确问天气时直接兜底搜一次，不许凭记忆编。"""
+    search = _FakeSearch()
+    seen, streamed = _run(monkeypatch, [_STOP], search)
+    assert search.queries == ["开封 天气"]
+    assert search.urls == ["https://news.example.com/a"]
+    joined = "\n".join(str(m.get("content")) for m in streamed)
+    assert "【网页正文】开封天气公告" in joined
+
+
+def test_search_off_never_searches(monkeypatch):
+    """联网开关关闭时，即使问天气也不该联网。"""
+    search = _FakeSearch()
+    seen, _ = _run(
+        monkeypatch,
+        [_STOP],
+        search,
+        text="开封今天天气怎么样？",
+        web_search=False,
+    )
+    assert search.queries == [] and search.urls == []
+    assert len(seen) == 0
+
+
+def test_sticker_never_triggers_search(monkeypatch):
+    search = _FakeSearch()
+    seen, _ = _run(monkeypatch, [_STOP], search, text="[发表情: 生气]")
+    assert search.queries == [] and search.urls == []
+    assert len(seen) == 0, "表情包不该触发任何联网探测"
 
 
 def test_user_pasted_url_is_read_without_tool_call(monkeypatch):

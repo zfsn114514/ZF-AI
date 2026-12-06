@@ -105,12 +105,7 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser.add_argument(
         "--ui-web",
         action="store_true",
-        help="用内嵌浏览器窗口打开新界面（无需 Rust / Tauri；现在也是默认界面）",
-    )
-    parser.add_argument(
-        "--ui-classic",
-        action="store_true",
-        help="改回经典 PySide6 界面（新界面无法加载时的备用入口）",
+        help="用内嵌浏览器窗口打开新界面（无需 Rust / Tauri；现在也是唯一界面）",
     )
     parser.add_argument(
         "--web-port",
@@ -402,7 +397,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         from PySide6.QtCore import QTimer
-        from nexus_ai.ui.app import create_application, create_main_window
+        from nexus_ai.ui.app import create_application
     except Exception:  # noqa: BLE001 - UI 依赖损坏时给出可读结论而非裸 traceback
         log.exception("无法加载界面层（PySide6 / nexus_ai.ui），启动终止")
         shutdown_logging()
@@ -436,27 +431,18 @@ def main(argv: list[str] | None = None) -> int:
         shutdown_logging()
         return code
 
-    is_web = False
     try:
-        if args.ui_classic:
-            window = create_main_window(services=services)
-        else:
-            try:
-                from nexus_ai.ui.web_window import WebShellWindow  # noqa: PLC0415
+        from nexus_ai.ui.web_window import WebShellWindow  # noqa: PLC0415
 
-                window = WebShellWindow(services, port=int(args.web_port))
-                is_web = True
-            except Exception:  # noqa: BLE001 - 新界面依赖缺失时仍能进经典界面
-                log.exception("新界面无法加载，回退到经典界面")
-                window = create_main_window(services=services)
+        window = WebShellWindow(services, port=int(args.web_port))
     except Exception:  # noqa: BLE001
-        log.exception("主窗口创建失败，启动终止")
+        log.exception("新版界面无法加载，启动终止")
         shutdown_services(services)
         shutdown_logging()
         return 1
 
     window.show()
-    log.info("主窗口已显示（%s）", "新界面" if is_web else "经典界面")
+    log.info("主窗口已显示（新界面）")
 
     # 网页聊天：显示窗口后再开端口，失败只记日志，不影响桌面端
     try:

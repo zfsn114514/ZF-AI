@@ -57,6 +57,8 @@ __all__ = [
     "SQLiteModelBindingRepository",
     "SQLiteJournalRepository",
     "SQLiteSimClockRepository",
+    "SQLiteGroupChatRepository",
+    "InMemoryGroupChatRepository",
 ]
 
 
@@ -1132,3 +1134,265 @@ class SQLiteSimClockRepository:
                 (character_id, int(limit)),
             ).fetchall()
         return [_row_to_sim_event(row) for row in rows]
+
+# ---------------------------------------------------------------------------
+# 群聊仓库（群档案 + 群消息）
+# ---------------------------------------------------------------------------
+
+
+class SQLiteGroupChatRepository:
+    """群聊仓储：群档案按 updated_at 倒序，群消息按时间正序。
+
+    群与消息都以普通 dict 出入，字段与 ``schema_group.sql`` 一一对应：
+    ``{id, name, avatar_color, member_ids, created_at, updated_at}`` /
+    ``{id, group_id, role, speaker_id, speaker_name, content, created_at,
+    metadata}``。消息的思考过程与附件放在 ``metadata`` 里，避免再加列。
+    """
+
+    def __init__(self, manager: ConnectionManager) -> None:
+        self._manager = manager
+
+    # -- 群 -------------------------------------------------------------
+    @staticmethod
+    def _row_to_group(row: sqlite3.Row) -> dict:
+        try:
+            member_ids = json.loads(row["member_ids_json"])
+        except (TypeError, ValueError):
+            member_ids = []
+        if not isinstance(member_ids, list):
+            member_ids = []
+        return {
+            "id": str(row["id"]),
+            "name": str(row["name"]),
+            "avatar_color": str(row["avatar_color"]),
+            "member_ids": [str(item) for item in member_ids],
+            "created_at": str(row["created_at"]),
+            "updated_at": str(row["updated_at"]),
+        }
+
+    def list_groups(self) -> list[dict]:
+        with self._manager.read() as conn:
+            rows = conn.execute(
+                "SELECT * FROM chat_groups ORDER BY updated_at DESC, id"
+            ).fetchall()
+        return [self._row_to_group(row) for row in rows]
+
+    def get_group(self, group_id: str) -> dict | None:
+        with self._manager.read() as conn:
+            row = conn.execute(
+                "SELECT * FROM chat_groups WHERE id = ?", (group_id,)
+            ).fetchone()
+        return self._row_to_group(row) if row is not None else None
+
+    def save_group(self, group: dict) -> dict:
+        """upsert 群档案；新建时补时间戳，更新时保留 created_at。"""
+        group_id = str(group.get("id") or _new_id())
+        now = utc_now_iso()
+        member_ids = [str(item) for item in (group.get("member_ids") or [])]
+        with self._manager.write() as conn:
+            existing = conn.execute(
+                "SELECT created_at FROM chat_groups WHERE id = ?", (group_id,)
+            ).fetchone()
+            created_at = (
+                str(existing["created_at"])
+                if existing is not None
+                else str(group.get("created_at") or now)
+            )
+            updated_at = str(group.get("updated_at") or now)
+            conn.execute(
+                "INSERT INTO chat_groups "
+                "(id, name, avatar_color, member_ids_json, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET "
+                "  name = excluded.name, avatar_color = excluded.avatar_color, "
+                "  member_ids_json = excluded.member_ids_json, "
+                "  updated_at = excluded.updated_at",
+                (
+                    group_id,
+                    str(group.get("name") or "群聊"),
+                    str(group.get("avatar_color") or ""),
+                    json.dumps(member_ids, ensure_ascii=False),
+                    created_at,
+                    updated_at,
+                ),
+            )
+        saved = self.get_group(group_id)
+        return saved if saved is not None else {
+            "id": group_id,
+            "name": str(group.get("name") or "群聊"),
+            "avatar_color": str(group.get("avatar_color") or ""),
+            "member_ids": member_ids,
+            "created_at": created_at,
+            "updated_at": updated_at,
+        }
+
+    def delete_group(self, group_id: str) -> None:
+        """硬删除群及其消息（外键级联；显式再删一次兼容老库无外键）。"""
+        with self._manager.write() as conn:
+            conn.execute("DELETE FROM chat_group_messages WHERE group_id = ?", (group_id,))
+            conn.execute("DELETE FROM chat_groups WHERE id = ?", (group_id,))
+
+    def touch_group(self, group_id: str) -> None:
+        """有新消息时把群顶到列表最前（只更新时间戳）。"""
+        with self._manager.write() as conn:
+            conn.execute(
+                "UPDATE chat_groups SET updated_at = ? WHERE id = ?",
+                (utc_now_iso(), group_id),
+            )
+
+    # -- 消息 -----------------------------------------------------------
+    @staticmethod
+    def _row_to_message(row: sqlite3.Row) -> dict:
+        try:
+            metadata = json.loads(row["metadata_json"])
+        except (TypeError, ValueError):
+            metadata = {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+        return {
+            "id": str(row["id"]),
+            "group_id": str(row["group_id"]),
+            "role": str(row["role"]),
+            "speaker_id": str(row["speaker_id"]),
+            "speaker_name": str(row["speaker_name"]),
+            "content": str(row["content"]),
+            "created_at": str(row["created_at"]),
+            "metadata": metadata,
+        }
+
+    def list_messages(self, group_id: str, *, limit: int = 300) -> list[dict]:
+        """取最近 limit 条（按时间正序返回，便于直接渲染）。"""
+        if limit < 0:
+            raise ValueError("limit 必须非负")
+        with self._manager.read() as conn:
+            rows = conn.execute(
+                "SELECT * FROM chat_group_messages WHERE group_id = ? "
+                "ORDER BY created_at DESC, id DESC LIMIT ?",
+                (group_id, int(limit)),
+            ).fetchall()
+        return [self._row_to_message(row) for row in reversed(rows)]
+
+    def append_message(self, group_id: str, message: dict) -> dict:
+        message_id = str(message.get("id") or _new_id())
+        created_at = str(message.get("created_at") or utc_now_iso())
+        metadata = message.get("metadata")
+        metadata_json = json.dumps(metadata if isinstance(metadata, dict) else {}, ensure_ascii=False)
+        with self._manager.write() as conn:
+            conn.execute(
+                "INSERT INTO chat_group_messages "
+                "(id, group_id, role, speaker_id, speaker_name, content, created_at, metadata_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    message_id,
+                    group_id,
+                    str(message.get("role") or "assistant"),
+                    str(message.get("speaker_id") or ""),
+                    str(message.get("speaker_name") or ""),
+                    str(message.get("content") or ""),
+                    created_at,
+                    metadata_json,
+                ),
+            )
+        return {
+            "id": message_id,
+            "group_id": group_id,
+            "role": str(message.get("role") or "assistant"),
+            "speaker_id": str(message.get("speaker_id") or ""),
+            "speaker_name": str(message.get("speaker_name") or ""),
+            "content": str(message.get("content") or ""),
+            "created_at": created_at,
+            "metadata": metadata if isinstance(metadata, dict) else {},
+        }
+
+    def clear_messages(self, group_id: str) -> None:
+        with self._manager.write() as conn:
+            conn.execute("DELETE FROM chat_group_messages WHERE group_id = ?", (group_id,))
+
+    def last_message(self, group_id: str) -> dict | None:
+        with self._manager.read() as conn:
+            row = conn.execute(
+                "SELECT * FROM chat_group_messages WHERE group_id = ? "
+                "ORDER BY created_at DESC, id DESC LIMIT 1",
+                (group_id,),
+            ).fetchone()
+        return self._row_to_message(row) if row is not None else None
+
+
+class InMemoryGroupChatRepository:
+    """内存兜底：数据库不可用时群聊仍可用（进程内，重启即丢）。"""
+
+    def __init__(self) -> None:
+        import threading
+
+        self._lock = threading.RLock()
+        self._groups: dict[str, dict] = {}
+        self._messages: dict[str, list[dict]] = {}
+
+    def list_groups(self) -> list[dict]:
+        with self._lock:
+            return sorted(
+                (dict(group) for group in self._groups.values()),
+                key=lambda item: item.get("updated_at", ""),
+                reverse=True,
+            )
+
+    def get_group(self, group_id: str) -> dict | None:
+        with self._lock:
+            group = self._groups.get(group_id)
+            return dict(group) if group else None
+
+    def save_group(self, group: dict) -> dict:
+        with self._lock:
+            group_id = str(group.get("id") or _new_id())
+            now = utc_now_iso()
+            existing = self._groups.get(group_id)
+            saved = {
+                "id": group_id,
+                "name": str(group.get("name") or "群聊"),
+                "avatar_color": str(group.get("avatar_color") or ""),
+                "member_ids": [str(item) for item in (group.get("member_ids") or [])],
+                "created_at": (existing or {}).get("created_at") or str(group.get("created_at") or now),
+                "updated_at": str(group.get("updated_at") or now),
+            }
+            self._groups[group_id] = saved
+            return dict(saved)
+
+    def delete_group(self, group_id: str) -> None:
+        with self._lock:
+            self._groups.pop(group_id, None)
+            self._messages.pop(group_id, None)
+
+    def touch_group(self, group_id: str) -> None:
+        with self._lock:
+            group = self._groups.get(group_id)
+            if group is not None:
+                group["updated_at"] = utc_now_iso()
+
+    def list_messages(self, group_id: str, *, limit: int = 300) -> list[dict]:
+        with self._lock:
+            rows = list(self._messages.get(group_id, []))
+        return [dict(row) for row in rows[-int(limit):]] if limit else []
+
+    def append_message(self, group_id: str, message: dict) -> dict:
+        with self._lock:
+            stored = {
+                "id": str(message.get("id") or _new_id()),
+                "group_id": group_id,
+                "role": str(message.get("role") or "assistant"),
+                "speaker_id": str(message.get("speaker_id") or ""),
+                "speaker_name": str(message.get("speaker_name") or ""),
+                "content": str(message.get("content") or ""),
+                "created_at": str(message.get("created_at") or utc_now_iso()),
+                "metadata": dict(message.get("metadata") or {}),
+            }
+            self._messages.setdefault(group_id, []).append(stored)
+            return dict(stored)
+
+    def clear_messages(self, group_id: str) -> None:
+        with self._lock:
+            self._messages.pop(group_id, None)
+
+    def last_message(self, group_id: str) -> dict | None:
+        with self._lock:
+            rows = self._messages.get(group_id) or []
+            return dict(rows[-1]) if rows else None

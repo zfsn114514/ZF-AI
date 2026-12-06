@@ -240,6 +240,12 @@ class ApiV2:
                 "DELETE": lambda: self._memory_delete(parts[1] if len(parts) > 1 else ""),
             },
             "timeline": {"GET": lambda: self._timeline(query)},
+            "groups": {
+                "GET": lambda: self._groups_get(parts),
+                "POST": lambda: self._group_create(),
+                "PATCH": lambda: self._group_update(parts[1] if len(parts) > 1 else ""),
+                "DELETE": lambda: self._group_delete(parts[1] if len(parts) > 1 else ""),
+            },
             "settings": {
                 "GET": lambda: self._settings_get(),
                 "PUT": lambda: self._settings_put(),
@@ -249,6 +255,7 @@ class ApiV2:
                 "POST": lambda: self._provider_post(parts[1] if len(parts) > 1 else ""),
                 "DELETE": lambda: self._provider_delete(parts[1] if len(parts) > 1 else ""),
             },
+            "memes": {"GET": lambda: self._memes(query)},
             "update": {
                 "GET": lambda: self._update_check(),
                 "POST": lambda: self._update_open(parts[1] if len(parts) > 1 else ""),
@@ -256,6 +263,14 @@ class ApiV2:
             "voice": {
                 "GET": lambda: self._voice_status(),
                 "POST": lambda: self._voice_action(parts[1] if len(parts) > 1 else "start"),
+            },
+            "dictate": {
+                "GET": lambda: self._dictate_status(),
+                "POST": lambda: self._dictate_action(parts[1] if len(parts) > 1 else "start"),
+            },
+            "tts": {
+                "POST": lambda: self._tts_speak(),
+                "GET": lambda: self._tts_progress(),
             },
         }
         handlers = table.get(head)
@@ -510,6 +525,92 @@ class ApiV2:
         self._ok({"events": events, "relationship": rel})
 
     # ------------------------------------------------------------------
+    # 群聊
+    # ------------------------------------------------------------------
+    def _group_service(self) -> Any:
+        return getattr(self.app, "group_service", None)
+
+    def _group_payload(self, group: Any) -> Any:
+        """群聊出口：给成员补上头像地址（群服务本身不知道 HTTP 路径）。"""
+        if not isinstance(group, dict):
+            return group
+        characters = None
+        try:
+            characters = self._svc("characters")
+        except Exception:  # noqa: BLE001
+            characters = None
+        members: list[dict[str, Any]] = []
+        for raw in group.get("members") or []:
+            member = dict(raw)
+            url = ""
+            if characters is not None:
+                try:
+                    character = characters.get_character(str(member.get("id", "")))
+                except Exception:  # noqa: BLE001
+                    character = None
+                if character is not None:
+                    url = self._media(_text(getattr(character, "avatar_path", "")))
+            member["avatar_url"] = url
+            members.append(member)
+        return {**group, "members": members}
+
+    def _groups_get(self, parts: list[str]) -> None:
+        svc = self._group_service()
+        if svc is None:
+            return self._err("群聊服务不可用", 503)
+        if len(parts) == 1:
+            self._ok({"groups": [self._group_payload(g) for g in svc.list_groups()]})
+            return
+        group_id = parts[1]
+        if len(parts) >= 3 and parts[2] == "messages":
+            messages = [svc.message_payload(m) for m in svc.history(group_id)]
+            self._ok({"messages": messages})
+            return
+        group = svc.get_group(group_id)
+        if group is None:
+            return self._err("群聊不存在", 404)
+        self._ok({"group": self._group_payload(group)})
+
+    def _group_create(self) -> None:
+        svc = self._group_service()
+        if svc is None:
+            return self._err("群聊服务不可用", 503)
+        data = self._body()
+        try:
+            group = svc.create_group(
+                _text(data.get("name", "")), data.get("member_ids") or []
+            )
+        except ValueError as exc:
+            return self._err(str(exc))
+        self._ok({"group": self._group_payload(group)})
+
+    def _group_update(self, group_id: str) -> None:
+        svc = self._group_service()
+        if svc is None:
+            return self._err("群聊服务不可用", 503)
+        if not group_id:
+            return self._err("缺少群聊 id")
+        data = self._body()
+        try:
+            group = svc.update_group(
+                group_id,
+                name=_text(data["name"]) if "name" in data else None,
+                member_ids=data.get("member_ids") if "member_ids" in data else None,
+            )
+        except ValueError as exc:
+            return self._err(str(exc))
+        self._ok({"group": self._group_payload(group)})
+
+    def _group_delete(self, group_id: str) -> None:
+        svc = self._group_service()
+        if svc is None:
+            return self._err("群聊服务不可用", 503)
+        if not group_id:
+            return self._err("缺少群聊 id")
+        svc.delete_group(group_id)
+        self._ok({"deleted": group_id})
+
+    # ------------------------------------------------------------------
     # 设置 / Provider
     # ------------------------------------------------------------------
     def _settings_get(self) -> None:
@@ -580,6 +681,49 @@ class ApiV2:
                     except Exception:  # noqa: BLE001
                         pass
         self._ok({"applied": applied, "notes": notes})
+
+    # ------------------------------------------------------------------
+    # 表情包
+    # ------------------------------------------------------------------
+    def _memes(self, query: dict[str, list[str]]) -> None:
+        """不带 category 返回分类清单；带 category 返回该分类的图片（可直接预览/选择）。"""
+        try:
+            from nexus_ai.services.memes import get_meme_library
+
+            library = get_meme_library()
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"表情包不可用：{type(exc).__name__}: {exc}", 503)
+
+        category = (query.get("category") or [""])[0].strip()
+        if not category:
+            items = [
+                {
+                    "key": meta.key,
+                    "label": meta.label,
+                    "count": meta.count,
+                    "description": meta.description,
+                }
+                for meta in library.categories.values()
+            ]
+            return self._ok({"categories": items})
+
+        meta = library.categories.get(category)
+        if meta is None:
+            return self._err("表情分类不存在", 404)
+        images = [
+            {"name": path.name, "url": self._media(str(path))}
+            for path in library.files(category)
+        ]
+        self._ok(
+            {
+                "category": {
+                    "key": meta.key,
+                    "label": meta.label,
+                    "count": meta.count,
+                },
+                "images": images,
+            }
+        )
 
     #: 允许的 Provider 类型（与经典界面下拉一致）。
     _PROVIDER_TYPES = ("openai_compatible", "ollama", "custom")
@@ -837,3 +981,35 @@ class ApiV2:
         if action == "launch":
             return self._ok(bridge.launch_local_model())
         return self._err(f"未知的语音操作：{action}", 404)
+
+    # ------------------------------------------------------------------
+    # 输入框麦克风（一次性听写，只回填输入框，不自动发送）
+    # ------------------------------------------------------------------
+    def _dictate_status(self) -> None:
+        self._ok(self.app.dictation.status())
+
+    def _dictate_action(self, action: str) -> None:
+        bridge = self.app.dictation
+        if action in ("", "status"):
+            return self._ok(bridge.status())
+        if action == "start":
+            return self._ok(bridge.start())
+        if action in ("stop", "finish"):
+            return self._ok(bridge.stop())
+        return self._err(f"未知的听写操作：{action}", 404)
+
+    # ------------------------------------------------------------------
+    # 朗读（气泡右侧喇叭）
+    # ------------------------------------------------------------------
+    def _tts_speak(self) -> None:
+        data = self._body()
+        text = _text(data.get("text", ""))
+        character_id = _text(data.get("character_id", ""))
+        result = self.app.dictation.speak_text(text, character_id)
+        if result.get("ok"):
+            return self._ok(result)
+        return self._err(str(result.get("error") or "朗读失败"))
+
+    def _tts_progress(self) -> None:
+        """气泡朗读的进度：界面轮询它画「生成中 2/4」和进度条。"""
+        return self._ok(self.app.dictation.speak_progress())

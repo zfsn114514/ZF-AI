@@ -1,6 +1,6 @@
 # ZF AI
 
-Windows 桌面 AI 角色交互软件：多角色聊天、角色人格与模型绑定、**实时语音对话**、
+Windows 桌面 AI 角色交互软件：多角色聊天、**AI 群聊**、角色人格与模型绑定、**实时语音对话**、
 长期记忆与虚拟生活模拟。
 
 当前版本 **v0.5.3**：界面层与业务层均已打通，**11 个服务槽位全部真实接入**
@@ -13,8 +13,9 @@ Windows 桌面 AI 角色交互软件：多角色聊天、角色人格与模型�
 
 - GitHub 仓库：<https://github.com/zfsn114514/ZF-AI>
 - 最新安装包：<https://github.com/zfsn114514/ZF-AI/releases/latest>
-- 安装后打开「设置」，顶部有 **ZF AI 更新** 卡片：点「检查更新」会读取 GitHub 最新 Release；有新版本时直接显示版本号与下载按钮。
+- 安装后打开「设置」，顶部有 **ZF AI 更新** 卡片：点「检查更新」会读取 GitHub Release 列表，只挑**桌面版**发布（跳过 `android-*` 这类安卓版）；有新版本时直接显示版本号与下载按钮。
 - 更新检查只负责发现版本并打开下载页，不会在应用运行时静默替换安装包。
+- 桌面端与安卓端成套发版、互不干扰：桌面 tag 用 `v0.x.y`（资产 `.exe`），安卓 tag 必须含 `android`（资产 `.apk`）。桌面端永远不会推荐 APK，安卓端也不会推荐 EXE。
 
 ## 快速开始
 
@@ -54,17 +55,19 @@ python -m pip install -e ".[http]"
 # 语音输入 / 朗读（可选，含 Streaming Paraformer）
 python -m pip install -e ".[voice]"
 
-python main.py        # 默认新界面（内嵌浏览器）
-python main.py --ui-classic   # 经典 PySide6 界面
+python main.py        # 唯一界面：Tauri/内嵌浏览器新界面
 ```
 
-或者直接用打包产物：`dist\NexusAI-<版本>\ZFAI.exe`，或 Tauri 安装包
-`src-tauri\target\release\bundle\nsis\ZF AI_0.5.3_x64-setup.exe`
+或者直接用打包产物：`dist\ZF-AI-<版本>\ZFAI.exe`，或 Tauri 安装包
+`src-tauri\target\release\bundle\nsis\ZF AI_0.5.4_x64-setup.exe`
 （安装包自带 Python 后端 sidecar，目标机器无需装 Python）。
 
 ### 3. 聊天、语音与图片
 
 - **打字聊天**：左侧选角色 → 输入框回车发送。
+- **群聊**：左侧「＋」→ 选两位及以上 AI → 创建群聊。群里的每个角色都会看到所有消息，
+  但由模型自己判断要不要接话（不是固定轮流），也可以互相接话；`@名字` 可以点名让谁先说，
+  群里没人想接时会明确显示"这次没人接话"。桌面端与浏览器网页端（`/`）表现一致。
 - **联网搜索**（设置 → 聊天 →「联网搜索」）：模型自己判断要不要查、查什么，
   服务层执行搜索并把结果作为上下文注入后再作答，回复里会带上来源。
   ⚠️ 需要**支持工具调用**的模型（Ollama：`qwen2.5:3b` 可用；

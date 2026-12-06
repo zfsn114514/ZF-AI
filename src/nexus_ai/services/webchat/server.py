@@ -7,6 +7,8 @@
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import json
 import logging
@@ -15,6 +17,7 @@ import queue
 import socket
 import threading
 import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -45,7 +48,13 @@ _APP_MIME = {
     ".woff2": "font/woff2",
 }
 _MAX_BODY = 1 * 1024 * 1024
+#: 网页录音上传上限（16k / 单声道 / int16 ≈ 32KB/s，8MB 够录 4 分钟）
+_MAX_AUDIO_BODY = 8 * 1024 * 1024
+#: 头像上传上限（浏览器已裁成 512×512 PNG，正常远小于这个数）
+_MAX_AVATAR_BODY = 4 * 1024 * 1024
 _TIMEOUT = 300.0
+#: 群聊一轮可能包含多条 AI 发言（每条各自一次生成），总时限要放宽
+_GROUP_TIMEOUT = 1200.0
 
 
 def _lan_ip() -> str:
@@ -76,6 +85,8 @@ class WebChatServer:
         self._last_error = ""
         self._generations: dict[str, str] = {}
         self._voice_bridge = None
+        self._dictation_bridge = None
+        self._group_service = None
         #: 网页端完成一轮后回调（GUI 层用它刷新桌面端气泡）
         self.on_message = None
 
@@ -88,6 +99,34 @@ class WebChatServer:
 
                 self._voice_bridge = VoiceBridge(self._services)
             return self._voice_bridge
+
+    @property
+    def dictation(self):
+        """输入框麦克风听写桥（懒创建：只有点麦克风才会装配）。"""
+        with self._lock:
+            if self._dictation_bridge is None:
+                from nexus_ai.services.webchat.dictation_bridge import DictationBridge
+
+                self._dictation_bridge = DictationBridge(self._services, server=self)
+            return self._dictation_bridge
+
+    @property
+    def group_service(self):
+        """群聊服务（懒创建：共用聊天服务的模型配置与群聊仓储）。"""
+        with self._lock:
+            if self._group_service is None:
+                chat = getattr(self._services, "chat", None)
+                characters = getattr(self._services, "characters", None)
+                if chat is None or characters is None:
+                    return None
+                from nexus_ai.services.groupchat import GroupChatService
+
+                self._group_service = GroupChatService(
+                    chat=chat,
+                    characters=characters,
+                    settings=getattr(self._services, "settings", None),
+                )
+            return self._group_service
 
     def notify_message(self, character_id: str) -> None:
         callback = self.on_message
@@ -228,6 +267,15 @@ class WebChatServer:
         try:
             self._services.chat.cancel_generation(generation_id)
             return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    def cancel_group(self, group_id: str) -> bool:
+        service = self.group_service
+        if service is None:
+            return False
+        try:
+            return bool(service.cancel(group_id))
         except Exception:  # noqa: BLE001
             return False
 
@@ -381,8 +429,20 @@ class _Handler(BaseHTTPRequestHandler):
             self._api_v2("POST", parts.path, query)
         elif parts.path == "/api/chat":
             self._chat_stream()
+        elif parts.path == "/api/group-chat":
+            self._group_chat_stream()
+        elif parts.path == "/api/tts":
+            self._tts_audio()
+        elif parts.path == "/api/asr":
+            self._transcribe(query)
+        elif parts.path == "/api/avatar":
+            self._save_avatar()
         elif parts.path == "/api/cancel":
             data = self._read_json()
+            group_id = str(data.get("group_id") or "")
+            if group_id:
+                self._send_json({"ok": self.app.cancel_group(group_id)})
+                return
             ok = self.app.cancel(str(data.get("character_id") or ""))
             self._send_json({"ok": ok})
         else:
@@ -471,9 +531,17 @@ class _Handler(BaseHTTPRequestHandler):
                 "id": str(getattr(c, "id", "")),
                 "name": str(getattr(c, "name", "") or "未命名角色"),
                 "greeting": str(getattr(c, "greeting", "") or ""),
-                "avatar_color": str(getattr(c, "avatar_color", "") or ""),
-                "tags": list(getattr(c, "tags", []) or []),
                 "persona": str(getattr(c, "persona", "") or "")[:120],
+                "avatar_color": str(getattr(c, "avatar_color", "") or ""),
+                # 头像图（网页与桌面端共用同一份文件；没有图时前端退回彩色首字）
+                "avatar_url": (
+                    self.app.media_url(str(getattr(c, "avatar_path", "") or ""))
+                    if str(getattr(c, "avatar_path", "") or "")
+                    else ""
+                ),
+                "tags": list(getattr(c, "tags", []) or []),
+                "model_id": str(getattr(c, "model_id", "") or ""),
+                "voice_name": str(getattr(c, "voice_name", "") or ""),
             }
             for c in self._characters()
         ]
@@ -523,6 +591,7 @@ class _Handler(BaseHTTPRequestHandler):
             "role": str(getattr(message, "role", "assistant")),
             "content": str(getattr(message, "content", "") or ""),
             "timestamp": str(getattr(message, "timestamp", "") or ""),
+            "thinking": str(getattr(message, "thinking", "") or ""),
             "attachments": attachments,
         }
 
@@ -544,18 +613,224 @@ class _Handler(BaseHTTPRequestHandler):
             str(getattr(c, "id", "")) == character_id for c in self._characters()
         )
 
+    # ------------------------------------------------------------------
+    # 朗读 / 语音输入 / 头像（网页端的新能力）
+    # ------------------------------------------------------------------
+    def _setting(self, key: str, default: Any) -> Any:
+        settings = getattr(self.app._services, "settings", None)
+        if settings is None:
+            return default
+        try:
+            value = settings.get(key, default)
+        except Exception:  # noqa: BLE001 - 设置读不到就用默认值
+            return default
+        return default if value is None else value
+
+    def _character(self, character_id: str) -> Any:
+        if not character_id:
+            return None
+        for character in self._characters():
+            if str(getattr(character, "id", "")) == character_id:
+                return character
+        return None
+
+    def _voice_options(self, character: Any) -> dict[str, Any]:
+        """角色的音色/语速/音量，没配就退回全局设置。"""
+        voice = str(getattr(character, "voice_name", "") or "") or str(
+            self._setting("voice.tts_voice", "")
+        )
+        rate = getattr(character, "voice_rate", None)
+        volume = getattr(character, "voice_volume", None)
+        if rate is None:
+            rate = self._setting("voice.tts_rate", 0)
+        if volume is None:
+            volume = self._setting("voice.tts_volume", 80)
+        try:
+            rate = int(rate or 0)
+        except (TypeError, ValueError):
+            rate = 0
+        try:
+            volume = int(volume if volume is not None else 80)
+        except (TypeError, ValueError):
+            volume = 80
+        return {"voice": voice, "rate": rate, "volume": volume}
+
+    def _tts_audio(self) -> None:
+        """把一段文本合成音频返回给浏览器（网页气泡上的「朗读」）。"""
+        data = self._read_json()
+        text = str(data.get("text") or "").strip()
+        if not text:
+            self._send_json({"error": "没有可朗读的文本"}, 400)
+            return
+        if len(text) > 1200:
+            text = text[:1200]
+        voice_service = getattr(self.app._services, "voice", None)
+        synthesize = getattr(voice_service, "synthesize", None)
+        if not callable(synthesize):
+            self._send_json({"error": "语音服务不可用"}, 503)
+            return
+        options = self._voice_options(self._character(str(data.get("character_id") or "")))
+        try:
+            audio = synthesize(text, **options)
+        except Exception as exc:  # noqa: BLE001 - 合成失败原因要能显示在页面上
+            self._send_json({"error": f"朗读失败：{exc}"}, 503)
+            return
+        if not audio:
+            self._send_json({"error": "没有生成音频，请检查「设置 → 语音交互」里的朗读引擎"}, 503)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", _audio_mime(audio))
+        self.send_header("Content-Length", str(len(audio)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(audio)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _transcribe(self, query: dict[str, list[str]]) -> None:
+        """浏览器上传的录音（16k / int16 / 单声道）→ 文本。"""
+        raw = self._read_raw(_MAX_AUDIO_BODY)
+        if len(raw) < 640:  # 20ms 都不到，基本是误触
+            self._send_json({"error": "录音太短了"}, 400)
+            return
+        try:
+            rate = int((query.get("rate") or ["16000"])[0])
+        except (TypeError, ValueError):
+            rate = 16000
+        if rate < 8000 or rate > 48000:
+            rate = 16000
+        import array
+        import sys
+
+        pcm = array.array("h")
+        pcm.frombytes(raw[: len(raw) // 2 * 2])
+        if sys.byteorder == "big":
+            pcm.byteswap()
+        samples = [value / 32768.0 for value in pcm]
+        voice_service = getattr(self.app._services, "voice", None)
+        transcribe = getattr(voice_service, "transcribe_pcm", None)
+        if not callable(transcribe):
+            self._send_json({"error": "语音识别服务不可用"}, 503)
+            return
+        try:
+            text = transcribe(samples, rate)
+        except Exception as exc:  # noqa: BLE001 - 缺模型等提示直接给前端
+            self._send_json({"error": f"识别失败：{exc}"}, 503)
+            return
+        self._send_json({"text": text, "bytes": len(raw), "rate": rate})
+
+    def _save_avatar(self) -> None:
+        """保存网页上传的角色头像（dataURL → cache/avatars/*.png）。"""
+        data = self._read_json()
+        character_id = str(data.get("character_id") or "")
+        image = str(data.get("image") or "")
+        clearing = bool(data.get("clear"))
+        if not character_id or (not clearing and not image.startswith("data:image/")):
+            self._send_json({"error": "缺少角色或图片"}, 400)
+            return
+        characters = getattr(self.app._services, "characters", None)
+        if characters is None:
+            self._send_json({"error": "角色服务不可用"}, 503)
+            return
+        character = self._character(character_id)
+        if character is None:
+            self._send_json({"error": "角色不存在"}, 404)
+            return
+        previous = str(getattr(character, "avatar_path", "") or "")
+        if clearing:
+            character.avatar_path = ""
+            try:
+                characters.save_character(character)
+            except Exception as exc:  # noqa: BLE001
+                self._send_json({"error": f"保存角色失败：{exc}"}, 500)
+                return
+            self._drop_avatar_file(previous)
+            self._send_json({"avatar_url": ""})
+            return
+        _, _, payload = image.partition(",")
+        if not payload:
+            self._send_json({"error": "图片数据为空"}, 400)
+            return
+        try:
+            raw = base64.b64decode(payload, validate=True)
+        except (binascii.Error, ValueError):
+            self._send_json({"error": "图片数据不合法"}, 400)
+            return
+        if not raw or len(raw) > _MAX_AVATAR_BODY:
+            self._send_json({"error": "图片太大，请换一张小一点的"}, 400)
+            return
+        suffix = _image_suffix(raw)
+        if suffix is None:
+            self._send_json({"error": "只支持 PNG / JPEG / WebP 图片"}, 400)
+            return
+        try:
+            target_dir = get_app_paths().cache_dir / "avatars"
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target = target_dir / f"avatar-{uuid.uuid4().hex}{suffix}"
+            target.write_bytes(raw)
+        except OSError as exc:
+            self._send_json({"error": f"保存头像失败：{exc}"}, 500)
+            return
+        character.avatar_path = str(target)
+        try:
+            characters.save_character(character)
+        except Exception as exc:  # noqa: BLE001 - 写库失败要回滚文件
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                pass
+            self._send_json({"error": f"保存角色失败：{exc}"}, 500)
+            return
+        self._drop_avatar_file(previous)
+        self._send_json({"avatar_url": self.app.media_url(str(target))})
+
+    def _drop_avatar_file(self, previous: str) -> None:
+        """删除旧头像文件——只删我们自己生成在 cache/avatars 里的。"""
+        if not previous:
+            return
+        try:
+            old = Path(previous)
+            avatar_dir = (get_app_paths().cache_dir / "avatars").resolve()
+            if old.parent.resolve() == avatar_dir:
+                old.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def _read_raw(self, limit: int) -> bytes:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            return b""
+        if length <= 0 or length > limit:
+            return b""
+        try:
+            return self.rfile.read(length)
+        except OSError:
+            return b""
+
     def _chat_stream(self) -> None:
         data = self._read_json()
         character_id = str(data.get("character_id") or "")
         text = str(data.get("text") or "")
         meme_category = str(data.get("meme_category") or "")
+        meme_name = str(data.get("meme_name") or "").strip()
         if not self._valid_character(character_id):
             self._send_json({"error": "角色不存在"}, 400)
             return
         attachments = []
         if meme_category:
             try:
-                descriptor = get_meme_library().descriptor(meme_category)
+                library = get_meme_library()
+                descriptor = None
+                if meme_name:
+                    # 用户在小表情面板里点的那一张：按文件名精确匹配，绝不拼接路径
+                    for candidate in library.files(meme_category):
+                        if candidate.name == meme_name:
+                            descriptor = library.descriptor(meme_category, candidate)
+                            break
+                if descriptor is None:
+                    descriptor = library.descriptor(meme_category)
             except Exception:  # noqa: BLE001
                 descriptor = None
             if descriptor is None:
@@ -649,6 +924,96 @@ class _Handler(BaseHTTPRequestHandler):
                 except Exception:  # noqa: BLE001
                     pass
 
+    @staticmethod
+    def _group_message_payload(message: dict[str, Any]) -> dict[str, Any]:
+        from nexus_ai.services.groupchat import GroupChatService
+
+        return GroupChatService.message_payload(message)
+
+    def _group_chat_stream(self) -> None:
+        """群聊 SSE：用户消息 → 场记选人 → 多位成员依次发言（含 AI 互聊）。"""
+        data = self._read_json()
+        group_id = str(data.get("group_id") or "")
+        text = str(data.get("text") or "").strip()
+        service = self.app.group_service
+        if service is None:
+            self._send_json({"error": "群聊服务不可用"}, 503)
+            return
+        if not group_id:
+            self._send_json({"error": "缺少群聊 id"}, 400)
+            return
+        if not text:
+            self._send_json({"error": "消息不能为空"}, 400)
+            return
+        try:
+            group = service.get_group(group_id)
+        except Exception as exc:  # noqa: BLE001
+            self._send_json({"error": f"读取群聊失败：{exc}"}, 500)
+            return
+        if group is None:
+            self._send_json({"error": "群聊不存在"}, 404)
+            return
+
+        events: queue.Queue = queue.Queue()
+
+        def emit(kind: str, payload: dict[str, Any]) -> None:
+            events.put((kind, payload))
+
+        try:
+            service.start_turn(group_id, text, emit)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+            return
+        except Exception as exc:  # noqa: BLE001
+            self._send_json({"error": f"启动群聊失败：{exc}"}, 500)
+            return
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+
+        deadline = time.monotonic() + _GROUP_TIMEOUT
+        last_ping = time.monotonic()
+        cancelled = False
+        try:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self._write_event("error", {"error": "群聊生成超时，已取消"})
+                    service.cancel(group_id)
+                    break
+                try:
+                    kind, payload = events.get(timeout=min(1.0, remaining))
+                except queue.Empty:
+                    if time.monotonic() - last_ping > 15:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                        last_ping = time.monotonic()
+                    continue
+                if kind in ("user_message", "message", "speaker_start"):
+                    self._write_event(kind, {"message": self._group_message_payload(payload.get("message") or {})})
+                elif kind == "done":
+                    messages = [
+                        self._group_message_payload(item) for item in (payload.get("messages") or [])
+                    ]
+                    self._write_event("done", {"spoken": payload.get("spoken") or [], "messages": messages})
+                    break
+                else:
+                    self._write_event(kind, payload)
+                    if kind == "error":
+                        break
+        except (BrokenPipeError, ConnectionResetError):
+            cancelled = True
+            service.cancel(group_id)
+        finally:
+            if not cancelled:
+                try:
+                    self.wfile.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+
     def _write_event(self, event: str, payload: dict[str, Any]) -> None:
         line = f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
         self.wfile.write(line.encode("utf-8"))
@@ -696,3 +1061,28 @@ def _is_under(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _audio_mime(data: bytes) -> str:
+    """按文件头判断音频格式（TTS 后端可能出 WAV，也可能出 MP3/Ogg）。"""
+    head = bytes(data[:12])
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "audio/wav"
+    if head[:3] == b"ID3" or head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return "audio/mpeg"
+    if head[:4] == b"OggS":
+        return "audio/ogg"
+    if head[:4] == b"fLaC":
+        return "audio/flac"
+    return "application/octet-stream"
+
+
+def _image_suffix(data: bytes) -> str | None:
+    """按文件头判断图片格式，返回落盘后缀；不认识就返回 None。"""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if data[:2] == b"\xff\xd8":
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None

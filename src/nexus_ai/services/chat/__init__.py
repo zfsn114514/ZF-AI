@@ -50,6 +50,7 @@ def create_chat_service(
     simulation_service=None,
     context_assembler=None,
     search_service=None,
+    group_repository=None,
 ) -> ChatServiceImpl:
     """创建聊天服务（``runtime.registry`` 按此约定名探测，**零参可调用**）。
 
@@ -70,4 +71,5 @@ def create_chat_service(
         simulation_service=simulation_service,
         context_assembler=context_assembler,
         search_service=search_service,
+        group_repository=group_repository,
     )

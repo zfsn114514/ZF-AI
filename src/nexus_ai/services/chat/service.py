@@ -98,15 +98,24 @@ def _inject_search_context(messages: list[dict], context: str) -> list[dict]:
     if not context:
         return messages
     result = list(messages)
-    insert_at = len(result)
     for index in range(len(result) - 1, -1, -1):
-        if result[index].get("role") == "user":
-            insert_at = index
+        message = result[index]
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if not isinstance(content, str):
             break
-    result.insert(
-        insert_at,
-        {"role": "user", "content": context},
-    )
+        result[index] = {
+            **message,
+            "content": (
+                f"{context}\n\n"
+                f"【用户问题】{content}\n\n"
+                "请优先使用上面的实时资料回答；资料里没有的数字/事实不要编造。"
+                "这是事实查询，不要用角色设定拒绝或转移话题。"
+            ),
+        }
+        return result
+    result.append({"role": "user", "content": context})
     return result
 
 
@@ -170,6 +179,89 @@ def _prefer_readable(urls: list[str], limit: int = 3) -> list[str]:
     easy = [u for u in urls if not _is_hard_to_fetch(u)]
     hard = [u for u in urls if _is_hard_to_fetch(u)]
     return (easy + hard)[:limit]
+
+
+#: 消息里只有表情/贴纸，没有实际文字时不该联网。
+_STICKER_MARK = re.compile(r"\[[^\]\n]{1,30}\]")
+_EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "\U0001F000-\U0001F2FF"
+    "]"
+)
+#: 明确表示“需要实时资料”的词。
+_FRESH_WORDS = re.compile(
+    r"(今天|今晚|现在|目前|最新|最近|实时|今年|新闻|天气|气温|下雨|"
+    r"汇率|股价|油价|金价|价格|多少钱|比分|赛程|比赛结果|发布会|"
+    r"版本|更新|上市|政策|新规|票价|航班|高铁|路况|热搜|排名)"
+)
+#: 用户明确要求去搜。
+_SEARCH_VERBS = re.compile(
+    r"(搜一下|搜下|搜索|查一下|查下|帮我查|联网|上网查|百度|谷歌|bing)",
+    re.IGNORECASE,
+)
+#: 明确表示“不要搜”。
+_NO_SEARCH = re.compile(r"(不用|不要|别|无需|甭).{0,4}(搜|查|联网|上网)")
+
+
+def _search_query_from_text(text: str) -> str:
+    """把用户原话压成搜索关键词（模型不肯调用工具时的兜底）。
+
+    直接把“开封今天天气怎么样”丢给 Bing，会搜出开封旅游/百科；
+    压成“开封天气”才能命中天气预报页。
+    """
+    q = _STICKER_MARK.sub("", text or "")
+    q = re.sub(
+        r"^(帮我|请|麻烦)?\s*(查一下|查下|搜一下|搜下|搜索|联网查|上网查)[，,：:\s]*",
+        "",
+        q,
+    )
+    q = re.sub(r"什么时候(发布|上市|出|更新)", r"\1时间", q)
+    q = q.replace("怎么样", "").replace("如何", "")
+    q = re.sub(r"(今天|今晚|现在|目前|最新|最近|实时|今年|请问|帮我|一下|吗|呢)", " ", q)
+    q = re.sub(r"[。！？!?，,；;：:]+", " ", q)
+    q = re.sub(r"\s+", " ", q).strip()
+    # “今天几号/现在几点”去掉时间词后只剩“几号/几点”，补回语义。
+    if re.search(r"(几号|日期|星期几|周几)", text or ""):
+        q = "今天 日期"
+    elif re.search(r"(几点|时间)", text or "") and len(q) <= 3:
+        q = "现在 时间"
+    return (q or (text or "").strip())[:80]
+
+
+def should_web_search(text: str) -> bool:
+    """判断这条消息是否真的需要联网。
+
+    联网开关打开后，不是每条消息都值得先跑一轮工具探测：
+    * 表情包/贴纸、纯 emoji、空的占位消息 → 不搜；
+    * “在吗”“你叫什么”这类纯闲聊 → 不搜；
+    * 明确问今天/最新/价格/天气，或直接说“搜一下” → 搜；
+    * 用户说“别搜/不用查” → 不搜。
+    """
+    t = (text or "").strip()
+    if not t:
+        return False
+    if _NO_SEARCH.search(t):
+        return False
+    # 去掉 [发表情: 生气] 这类贴纸标记和 emoji，看还剩多少真实文字。
+    plain = _STICKER_MARK.sub("", t)
+    plain = _EMOJI_RE.sub("", plain).strip()
+    if not plain:
+        return False
+    if "http://" in t or "https://" in t:
+        return True
+    if _SEARCH_VERBS.search(t):
+        return True
+    if _FRESH_WORDS.search(t):
+        return True
+    # 泛问句只有足够长、且带“什么时候/多少/哪年”这类未知事实时才搜；
+    # “你叫什么名字”这种角色闲聊交给模型自己答。
+    if len(plain) >= 8 and re.search(
+        r"(什么时候|哪一年|哪年|多少|多大|多远|多久|怎么样|如何)", plain
+    ):
+        return True
+    return False
 
 
 def _web_search_failure_notice(failures: list[str]) -> str:
@@ -314,6 +406,7 @@ class ChatServiceImpl:
         defaults_resolver: Callable[[str], "ChatRequestDefaults | None"] | None = None,
         search_service: Any = None,
         meme_library: Any = None,
+        group_repository: Any = None,
     ) -> None:
         """Args:
         repository: 聊天消息仓库；缺省用内存兜底实现。
@@ -363,6 +456,8 @@ class ChatServiceImpl:
         #: 每个角色最近一次「用户发言」的单调时钟（供主动消息判断沉默时长）
         self._last_user_at: dict[str, float] = {}
         self._last_user_lock = threading.Lock()
+        #: 群聊仓储（由装配层注入；网页层据此创建群聊服务，避免再开一份数据库连接）
+        self._group_repository = group_repository
         #: 上下文压缩：并发去重 + 无持久化仓库时的进程内缓存
         self._compaction_lock = threading.Lock()
         self._compacting: set[str] = set()
@@ -447,6 +542,131 @@ class ChatServiceImpl:
 
     def get_history(self, character_id: str) -> list[ChatMessage]:
         return self._repo.get_history(character_id)
+
+    @property
+    def group_repository(self) -> Any:
+        """群聊仓储（装配层注入；缺省为 None，由网页层退回内存实现）。"""
+        return self._group_repository
+
+    def resolve_defaults(self, character_id: str) -> "ChatRequestDefaults | None":
+        """公开版的「按角色解析模型参数」，供群聊编排直接复用。"""
+        character = None
+        if self._character_provider is not None:
+            try:
+                character = self._character_provider(character_id)
+            except Exception:  # noqa: BLE001
+                character = None
+        return self._resolve_defaults(character_id, character)
+
+    def compose_system_content(self, character: Any, *, extra_instructions: str = "") -> str:
+        """公开版的 System Prompt 组装（人格 + 记忆 + 关系 + 额外指令）。"""
+        return self._assembler.build_system_content(
+            character, extra_instructions=extra_instructions
+        )
+
+    def stream_completion(
+        self,
+        character_id: str,
+        messages: list[dict],
+        *,
+        on_chunk: Callable[[str], None] | None = None,
+        on_thinking: Callable[[str], None] | None = None,
+        cancel_check: threading.Event | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> str:
+        """按角色模型配置跑一次**完整 messages** 的流式补全。
+
+        与 :meth:`send_message` 的区别：不管历史、不落库、不做后处理——
+        调用方（群聊编排）自己拼好消息上下文，只需要这里负责
+        「用这个角色的模型、流式产出正文」。异常原样抛出，由调用方决定
+        （取消抛 :class:`StreamCancelled`，退化输出已自动截断为正文）。
+        """
+        character = None
+        if self._character_provider is not None:
+            try:
+                character = self._character_provider(character_id)
+            except Exception:  # noqa: BLE001
+                character = None
+        if character is None:
+            raise StreamError("角色不存在或已被删除")
+
+        d = self._resolve_defaults(character_id, character)
+        if d is None or not d.base_url:
+            raise StreamError(
+                "尚未配置模型服务：请到「设置 → 模型服务」添加服务地址（如 "
+                "http://127.0.0.1:11434/v1）并启用。"
+            )
+        if not (d.model_id or character.model_id):
+            raise StreamError("未指定模型：请为角色绑定模型 ID。")
+
+        request = StreamRequest(
+            base_url=d.base_url,
+            api_key=d.api_key,
+            model_id=d.model_id or character.model_id,
+            messages=list(messages),
+            temperature=float(temperature if temperature is not None else d.temperature),
+            top_p=d.top_p,
+            max_tokens=int(max_tokens if max_tokens is not None else d.max_tokens),
+            deep_thinking=bool(d.deep_thinking),
+            thinking_effort=d.thinking_effort,
+        )
+        if request.deep_thinking:
+            request = replace(
+                request,
+                max_tokens=min(max(request.max_tokens * 2, request.max_tokens + 512), 32768),
+            )
+
+        cancel_event = cancel_check or threading.Event()
+        options = d.stream_options or self._stream_options
+        collected: list[str] = []
+
+        def emit(delta: str) -> None:
+            collected.append(delta)
+            if on_chunk is not None:
+                try:
+                    on_chunk(delta)
+                except Exception:  # noqa: BLE001 - UI 回调异常不影响生成
+                    pass
+
+        kwargs: dict[str, Any] = {}
+        if request.deep_thinking and on_thinking is not None:
+            kwargs["on_thinking"] = on_thinking
+
+        try:
+            text = stream_chat(
+                request,
+                options,
+                on_chunk=emit,
+                cancel_check=cancel_event,
+                **kwargs,
+            )
+        except StreamDegeneration as exc:
+            # 复读/只想不答不是故障：保留重复开头之前的内容
+            text = exc.text or "".join(collected)
+
+        if (
+            not str(text or "").strip()
+            and request.deep_thinking
+            and not cancel_event.is_set()
+        ):
+            # 推理模型把预算全花在思考上：关掉推理再要一次正文
+            retry = replace(
+                request,
+                deep_thinking=False,
+                extra_params={**request.extra_params, "reasoning_effort": "none"},
+            )
+            try:
+                text = stream_chat(
+                    retry,
+                    options,
+                    on_chunk=emit,
+                    cancel_check=cancel_event,
+                )
+            except StreamDegeneration as exc:
+                text = exc.text or "".join(collected)
+
+        return str(text or "").strip()
 
     def record_voice_message(self, character_id: str, message: ChatMessage, *, update: bool = False) -> None:
         """Store an ASR final or a playback-confirmed assistant prefix."""
@@ -939,12 +1159,20 @@ class ChatServiceImpl:
             if not (d.model_id or (character and character.model_id)):
                 raise StreamError("未指定模型：请为角色绑定模型 ID。")
 
-            # 联网搜索：先让模型决定"要不要搜、搜什么"，执行搜索后再流式作答
+            # 联网搜索：先判断这条消息是否真的需要实时资料，再让模型决定搜什么
             search_context = ""
+            notice = ""
             if d.web_search and self._search_service is not None:
-                search_context, notice = self._run_web_search(
-                    d, request, character, task, character_id
-                )
+                latest_user = _last_user_text(request.messages)
+                if not should_web_search(latest_user):
+                    _logger.info(
+                        "联网已开启，但本条消息不需要实时资料，跳过搜索：%s",
+                        latest_user[:60],
+                    )
+                else:
+                    search_context, notice = self._run_web_search(
+                        d, request, character, task, character_id
+                    )
                 if notice:
                     # 没搜成必须让用户看见——否则用户以为开了联网搜索，
                     # 拿到的却是模型凭记忆编出来的答案。
@@ -1173,10 +1401,12 @@ class ChatServiceImpl:
         if search is None:
             return "", ""
 
+        latest_user = _last_user_text(request.messages)
         tools = build_web_tools()
         messages = list(request.messages)
         blocks: list[str] = []
         failures: list[str] = []
+        tool_attempted = False
         fetches_left = _MAX_FETCH_CALLS
         fetched: set[str] = set()
         auto_fetch = bool(getattr(d, "web_auto_fetch", True))
@@ -1200,10 +1430,26 @@ class ChatServiceImpl:
         for _round in range(_MAX_TOOL_ROUNDS):
             if task.cancelled.is_set():
                 return _clip_search_context(blocks), ""
-            try:
-                probe = replace(request, tools=tools, messages=messages)
-                payload = complete_chat(probe, self._stream_options)
-            except Exception as exc:  # noqa: BLE001 - 联网失败不该影响对话
+            probe = replace(request, tools=tools, messages=messages)
+            payload = None
+            last_exc: Exception | None = None
+            # 本机模型服务偶尔会在换模型/加载时短暂拒绝连接，
+            # 重试一次就能恢复；不要因为这一次抖动就给用户报“没联网”。
+            for attempt in range(2):
+                try:
+                    payload = complete_chat(probe, self._stream_options)
+                    break
+                except Exception as exc:  # noqa: BLE001 - 联网失败不该影响对话
+                    last_exc = exc
+                    if attempt == 0:
+                        _logger.info(
+                            "联网搜索准备失败，重试一次（角色 %s）：%s",
+                            character_id,
+                            exc,
+                        )
+                        time.sleep(0.8)
+            if payload is None:
+                exc = last_exc or RuntimeError("工具探测无响应")
                 _logger.info("联网搜索准备失败（角色 %s）：%s", character_id, exc)
                 if blocks:
                     return _clip_search_context(blocks), ""
@@ -1215,8 +1461,59 @@ class ChatServiceImpl:
                 if call.name in {"web_search", "web_fetch"} or not call.name
             ]
             if not calls:
+                # 小模型经常“带了工具也不用”：对明确需要实时资料的问题，
+                # 直接拿用户原话搜一次，别让它凭记忆编天气/价格。
+                if (
+                    not blocks
+                    and not tool_attempted
+                    and should_web_search(latest_user)
+                ):
+                    query = _search_query_from_text(latest_user)
+                    if query:
+                        _logger.info(
+                            "模型未调用工具，直接搜索（角色 %s）：「%s」",
+                            character_id,
+                            query,
+                        )
+                        results, error = search.search_safe(query, limit=5)
+                        _logger.info(
+                            "直接搜索完成：「%s」%d 条，错误=%s",
+                            query, len(results), (error or "")[:80],
+                        )
+                        if error:
+                            failures.append(f"【联网搜索失败】{query}：{error}")
+                        else:
+                            block = search.format_for_prompt(results)
+                            if block:
+                                blocks.append(block)
+                            candidates = [
+                                url
+                                for url in (_result_url(item) for item in results)
+                                if url
+                            ]
+                            if auto_fetch and candidates:
+                                for url in _prefer_readable(candidates):
+                                    if fetches_left <= 0 or url in fetched:
+                                        continue
+                                    fetched.add(url)
+                                    try:
+                                        page, page_error = search.fetch_safe(url)
+                                    except Exception as exc:  # noqa: BLE001
+                                        page, page_error = None, str(exc)
+                                    fetches_left -= 1
+                                    if page_error:
+                                        continue
+                                    page_text = search.format_page_for_prompt(page)
+                                    if page_text:
+                                        _logger.info(
+                                            "直接搜索后读网页成功：%s（%d 字）",
+                                            url, len(page_text),
+                                        )
+                                        blocks.append(page_text)
+                                        break
                 break
 
+            tool_attempted = True
             messages.append(assistant_tool_call_message(calls))
             for call in calls:
                 if task.cancelled.is_set():

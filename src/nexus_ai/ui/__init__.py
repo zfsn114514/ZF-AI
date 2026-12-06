@@ -1,15 +1,16 @@
-"""ZF AI 桌面 UI 包（Agent 09 负责）。
+"""ZF AI 桌面外壳。
 
-本包只包含界面层（widgets / pages / dialogs / viewmodels / theme / app）。
-UI 与业务层（Service、数据库、Provider、聊天引擎）的唯一交互方式是
-``viewmodels.interfaces`` 中定义的 Service 协议，由主控在启动时注入真实实现；
-未注入时使用 ``viewmodels.mocks`` 中的内存 Mock 便于开发与预览。
+界面是网页（``assets/app``），本包只保留三样东西：
 
-注意：这里不做顶层导入，避免 ``python -m nexus_ai.ui.app`` 时的模块重复
-导入警告；通过 ``__getattr__`` 惰性导出应用入口。
+* ``web_window``      —— Qt WebEngine 窗口（Tauri 之外的备用外壳）；
+* ``app``             —— 创建 QApplication；
+* ``viewmodels.interfaces`` —— 业务层与服务层共用的协议 / 数据类。
+
+经典 PySide6 界面（main_window / pages / widgets / dialogs / theme）已在 0.5.3
+之后移除，避免同一功能维护两套实现。
 """
 
-__all__ = ["create_main_window", "create_application", "run_app"]
+__all__ = ["create_application"]
 
 
 def __getattr__(name: str):
@@ -18,4 +19,3 @@ def __getattr__(name: str):
 
         return getattr(app, name)
     raise AttributeError(f"module 'nexus_ai.ui' has no attribute {name!r}")
-

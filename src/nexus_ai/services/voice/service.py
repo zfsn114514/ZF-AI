@@ -69,6 +69,8 @@ CONTINUOUS_MAX_SESSION_S = 1800.0
 SILENCE_END_S = 0.8
 #: partial 之间至少新增的音频量（秒）
 _MIN_NEW_AUDIO_S = 0.3
+#: 单句话最长录音时长（秒）——VAD 被环境噪声卡在 speech 时也要强制断句
+MAX_UTTERANCE_S = 10.0
 #: 实时提示点号每多少秒增加一个
 _DOT_PERIOD_S = 0.3
 _MAX_DOTS = 20
@@ -203,6 +205,21 @@ class _Pipeline:
                     last_partial_at = now
                     last_partial_samples = len(self._speech)
 
+            # 环境噪声/连续说话可能让 VAD 一直停在 speech，永远等不到
+            # SPEECH_END。这里给单句话一个硬上限，到点强制识别并收尾，
+            # 保证用户说完最多 10 秒内一定会有回复，而不是卡到 60 秒。
+            if (
+                self._speech
+                and len(self._speech) / self.sample_rate >= MAX_UTTERANCE_S
+            ):
+                self._finalize_pending()
+                self.vad.reset()
+                if self.continuous:
+                    self._speech = []
+                    continue
+                self._auto_stop()
+                break
+
             if verdict == SPEECH_END:
                 # 静音 0.8s：自动断句 → 识别 → 自动结束录音
                 self._finalize_pending()
@@ -322,6 +339,8 @@ class VoiceServiceImpl:
         self._speak_id: str | None = None
         self._speak_cancel: threading.Event | None = None
         self._speak_thread: threading.Thread | None = None
+        #: 气泡朗读的进度快照（界面轮询它画进度）
+        self._speech: dict[str, object] = {}
 
     # ------------------------------------------------------------------
     # VoiceService 协议：语音输入
@@ -544,6 +563,14 @@ class VoiceServiceImpl:
         options = TTSOptions(voice=voice, rate=rate, volume=volume)
         speak_id = uuid.uuid4().hex[:8]
         cancel = threading.Event()
+        with self._lock:
+            self._speech = {
+                "speak_id": speak_id,
+                "phase": "starting",
+                "index": 0,
+                "total": 0,
+                "started_at": time.monotonic(),
+            }
         thread = threading.Thread(
             target=self._speak_loop,
             args=(speak_id, text, backend, player, cancel, options, on_done, on_error),
@@ -569,6 +596,50 @@ class VoiceServiceImpl:
             return [str(v) for v in lister()]
         except Exception:  # noqa: BLE001 - 列举失败不该影响对话
             return []
+
+    def synthesize(
+        self,
+        text: str,
+        *,
+        voice: str = "",
+        rate: int = 0,
+        volume: int = 80,
+    ) -> bytes:
+        """把文本合成为**音频字节**（不经过本机扬声器）。
+
+        网页端「朗读这条回复」用：浏览器拿到 WAV 自己播，声音从用户
+        当前这台设备出来——手机打开网页时也听得到。
+        本地引擎一次合成整段；模型后端本来就按整段请求，行为一致。
+        """
+        text = (text or "").strip()
+        if not text:
+            return b""
+        backend = self._ensure_tts()
+        if backend is None:
+            raise RuntimeError(TTS_INSTALL_HINT)
+        ok, reason = backend.is_available()
+        if not ok:
+            raise RuntimeError(reason or TTS_INSTALL_HINT)
+        options = TTSOptions(voice=voice or "", rate=int(rate or 0), volume=int(volume or 80)).clamped()
+        chunks = [chunk for chunk in backend.synthesize(text, options) if chunk]
+        return b"".join(chunks)
+
+    def transcribe_pcm(self, pcm: Sequence[float], sample_rate: int = 16000) -> str:
+        """识别一段已采集好的 PCM（网页上传的录音走这里）。
+
+        与麦克风实时链路共用同一个 ASR 后端选择逻辑，只是音频来源
+        从本机声卡换成浏览器上传的字节。
+        """
+        samples = list(pcm or [])
+        if not samples:
+            return ""
+        backend, reason = self._ensure_backend()
+        if backend is None:
+            raise RuntimeError(reason or model_hint())
+        ok, backend_reason = backend.is_available()
+        if not ok:
+            raise RuntimeError(backend_reason or reason or model_hint())
+        return str(backend.transcribe_segment(samples, sample_rate) or "").strip()
 
     def attach_settings(self, settings: Any) -> None:
         """接入设置服务，让「朗读引擎（系统 / 模型服务）」随设置生效。
@@ -634,6 +705,7 @@ class VoiceServiceImpl:
         with self._lock:
             cancel = self._speak_cancel
             player = self._player
+            self._speech = {}
         if cancel is not None:
             cancel.set()
         if player is not None:
@@ -648,6 +720,49 @@ class VoiceServiceImpl:
         thread = self._speak_thread
         return thread is not None and thread.is_alive()
 
+    def speech_state(self) -> dict[str, Any]:
+        """气泡朗读的进度快照，供界面轮询。
+
+        返回 ``{running, speak_id, phase, index, total, elapsed}``：
+        ``phase`` 为 ``starting`` / ``synthesizing`` / ``playing``，
+        ``index`` / ``total`` 是「第几段 / 共几段」（模型后端按 ~120 字合并成段）。
+        """
+        with self._lock:
+            state = dict(self._speech)
+        if not state:
+            return {
+                "running": False,
+                "speak_id": "",
+                "phase": "idle",
+                "index": 0,
+                "total": 0,
+                "elapsed": 0.0,
+            }
+        started = state.get("started_at")
+        state["elapsed"] = (
+            round(time.monotonic() - float(started), 1)
+            if isinstance(started, (int, float))
+            else 0.0
+        )
+        state.pop("started_at", None)
+        state["running"] = True
+        return state
+
+    def _set_speech_progress(self, speak_id: str, phase: str, index: int, total: int) -> None:
+        """更新进度（只对当前这次朗读生效，旧线程不许覆盖新朗读）。"""
+        with self._lock:
+            if self._speech.get("speak_id") == speak_id:
+                started = self._speech.get("started_at", time.monotonic())
+            else:
+                started = time.monotonic()
+            self._speech = {
+                "speak_id": speak_id,
+                "phase": phase,
+                "index": int(index),
+                "total": int(total),
+                "started_at": started,
+            }
+
     def _speak_loop(
         self,
         speak_id: str,
@@ -660,13 +775,23 @@ class VoiceServiceImpl:
         on_error: ErrorCallback | None,
     ) -> None:
         try:
-            # HTTP model backends pay setup/network overhead per request, so
-            # synthesize the full reply at once. Keep local engines sentence
-            # paced so speech can start before the entire response is rendered.
-            utterances = [text] if getattr(backend, "name", "") == "model" else split_sentences(text)
-            for utterance in utterances:
+            # HTTP model backends pay setup/network overhead per request.
+            # 模型后端：把句子合并成 ~120 字的段，既尽早出声，也能给出真实进度；
+            # 本地引擎：逐句合成，第一句就能播。
+            utterances = split_sentences(text) or [text]
+            if getattr(backend, "name", "") == "model":
+                merged: list[str] = []
+                for sentence in utterances:
+                    if merged and len(merged[-1]) + len(sentence) <= 120:
+                        merged[-1] += sentence
+                    else:
+                        merged.append(sentence)
+                utterances = merged
+            total = len(utterances)
+            for position, utterance in enumerate(utterances, 1):
                 if cancel.is_set():
                     break
+                self._set_speech_progress(speak_id, "synthesizing", position, total)
                 played = False
                 for chunk in backend.synthesize(utterance, options):
                     if cancel.is_set():
@@ -676,8 +801,10 @@ class VoiceServiceImpl:
                         played = True
                 if not played and not cancel.is_set():
                     raise RuntimeError("未生成可播放的音频")
-            if not cancel.is_set() and on_done is not None:
-                on_done()
+            if not cancel.is_set():
+                self._set_speech_progress(speak_id, "playing", total, total)
+                if on_done is not None:
+                    on_done()
         except Exception as exc:
             if on_error is not None:
                 on_error(f"朗读失败：{exc}")
@@ -687,6 +814,8 @@ class VoiceServiceImpl:
                     self._speak_id = None
                     self._speak_cancel = None
                     self._speak_thread = None
+                if self._speech.get("speak_id") == speak_id:
+                    self._speech = {}
 
     # ------------------------------------------------------------------
     # 诊断 / 生命周期

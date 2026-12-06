@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 import sys
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_PLATFORM", "windows")
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu --no-sandbox")
 
 from PySide6.QtCore import QTimer, QUrl  # noqa: E402
@@ -24,6 +24,8 @@ def main() -> int:
     app = QApplication(sys.argv[:1])
     view = QWebEngineView()
     view.resize(width, height)
+    # 移到屏幕外：不打扰用户，但保留真实窗口平台（offscreen 下 WebEngine 只画黑底）
+    view.move(-3200, -3200)
     view.show()
 
     def shot() -> None:

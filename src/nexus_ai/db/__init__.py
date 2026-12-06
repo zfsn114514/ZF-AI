@@ -20,7 +20,9 @@ from pathlib import Path
 from .connection import ConnectionManager
 from .migrations import MigrationRunner
 from .repositories import (
+    InMemoryGroupChatRepository,
     SQLiteCharacterRepository,
+    SQLiteGroupChatRepository,
     SQLiteJournalRepository,
     SQLiteMemoryRepository,
     SQLiteMessageRepository,
@@ -36,7 +38,9 @@ __all__ = [
     "Database",
     "ConnectionManager",
     "MigrationRunner",
+    "InMemoryGroupChatRepository",
     "SQLiteCharacterRepository",
+    "SQLiteGroupChatRepository",
     "SQLiteJournalRepository",
     "SQLiteMemoryRepository",
     "SQLiteMessageRepository",
@@ -74,6 +78,8 @@ class Database:
         self.bindings = SQLiteModelBindingRepository(self.connections)
         self.journals = SQLiteJournalRepository(self.connections)
         self.sim_clock = SQLiteSimClockRepository(self.connections)
+        # 群聊：群档案 + 群消息（与单角色对话同库、同连接池）
+        self.groups = SQLiteGroupChatRepository(self.connections)
 
     # ------------------------------------------------------------------
 

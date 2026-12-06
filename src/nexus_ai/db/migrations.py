@@ -60,6 +60,10 @@ def _load_v4_sql() -> str:
     return (Path(__file__).with_name("schema_life.sql")).read_text(encoding="utf-8")
 
 
+def _load_v9_sql() -> str:
+    return (Path(__file__).with_name("schema_group.sql")).read_text(encoding="utf-8")
+
+
 def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
     """取表当前的列名集合（表不存在时返回空集）。
 
@@ -175,6 +179,8 @@ MIGRATIONS: list[Migration] = [
         apply_fn=_repair_schema_drift,
     ),
     Migration(8, "memory utterance provenance", "", apply_fn=_repair_schema_drift),
+    # v9：群聊（群档案 + 群消息）。纯追加：新表 + 新索引，旧库升级零影响。
+    Migration(version=9, name="group chat", sql=_load_v9_sql()),
 ]
 
 
