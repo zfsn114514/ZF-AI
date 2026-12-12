@@ -30,6 +30,13 @@ public class SettingsView extends LinearLayout {
     private final EditText extra;
     private final Switch autoRead;
     private final TextView status;
+    private final TextView engineSystem;
+    private final TextView engineM5;
+    private final LinearLayout ttsBox;
+    private final EditText ttsUrl;
+    private final EditText ttsModelName;
+    private final EditText ttsVoice;
+    private String ttsEngine = "system";
     private EditText pcUrl;
     private EditText pcToken;
 
@@ -112,6 +119,70 @@ public class SettingsView extends LinearLayout {
         autoRead.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
         chat.addView(autoRead);
 
+        chat.addView(label(context, "朗读引擎"));
+        LinearLayout engines = Ui.row(context);
+        engineSystem = enginePill(context, "系统 TTS");
+        engineM5 = enginePill(context, "M5-TTS");
+        LinearLayout.LayoutParams e1 = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        e1.rightMargin = Ui.dp(context, 8);
+        engines.addView(engineSystem, e1);
+        engines.addView(engineM5, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        engineSystem.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setTtsEngine("system");
+            }
+        });
+        engineM5.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setTtsEngine("m5");
+            }
+        });
+        chat.addView(engines);
+
+        ttsBox = Ui.column(context);
+        ttsBox.setPadding(0, Ui.dp(context, 2), 0, 0);
+        ttsUrl = field(context, "http://192.168.0.100:8891/v1", false);
+        ttsModelName = field(context, "m5-tts", false);
+        ttsVoice = field(context, "留空用服务端默认音色", false);
+        ttsBox.addView(label(context, "M5-TTS 地址（电脑或服务器的 /v1）"));
+        ttsBox.addView(ttsUrl);
+        ttsBox.addView(label(context, "模型名"));
+        ttsBox.addView(ttsModelName);
+        ttsBox.addView(label(context, "默认音色（角色里填了就用角色的）"));
+        ttsBox.addView(ttsVoice);
+        TextView ttsHint = Ui.text(context,
+                "手机不跑模型；填电脑上的 M5-TTS 地址即可。连接失败会自动回退系统朗读。",
+                Ui.FAINT, 11, false);
+        ttsHint.setLineSpacing(Ui.dp(context, 2), 1f);
+        ttsHint.setPadding(0, Ui.dp(context, 8), 0, 0);
+        ttsBox.addView(ttsHint);
+        TextView testTts = Ui.ghostButton(context, "试听一句");
+        testTts.setTextColor(Ui.ACCENT);
+        testTts.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, context));
+        LinearLayout.LayoutParams testTtsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        testTtsLp.topMargin = Ui.dp(context, 10);
+        testTts.setLayoutParams(testTtsLp);
+        testTts.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveTts();
+                Speaker.get(getContext()).speak("你好，我是 ZF AI。这是一段试听。",
+                        null, new Speaker.Listener() {
+                            @Override
+                            public void onError(String message) {
+                                host.toast(message);
+                            }
+                        });
+            }
+        });
+        ttsBox.addView(testTts);
+        chat.addView(ttsBox);
+
         extra = field(context, "附加提示词，比如「回答控制在三句以内」", false);
         extra.setMinLines(3);
         extra.setGravity(Gravity.TOP | Gravity.START);
@@ -144,7 +215,7 @@ public class SettingsView extends LinearLayout {
         pc.addView(pcUrl);
 
         pcToken = field(context, "没设口令就留空", true);
-        pcToken.setText(ZfApp.prefs.getString(WebChatActivity.P_PC_TOKEN, ""));
+        pcToken.setText(SecretStore.pcToken(context));
         pc.addView(label(context, "访问口令（可选）"));
         pc.addView(pcToken);
 
@@ -162,9 +233,13 @@ public class SettingsView extends LinearLayout {
                     host.toast("先填电脑地址");
                     return;
                 }
+                String token = pcToken.getText().toString().trim();
+                if (!SecretStore.setPcToken(getContext(), token)) {
+                    host.toast("口令加密保存失败，请重试");
+                    return;
+                }
                 ZfApp.prefs.edit()
                         .putString(WebChatActivity.P_PC_URL, url)
-                        .putString(WebChatActivity.P_PC_TOKEN, pcToken.getText().toString().trim())
                         .apply();
                 host.openPc();
             }
@@ -307,6 +382,37 @@ public class SettingsView extends LinearLayout {
     }
 
     // ------------------------------------------------------------------
+    private TextView enginePill(Context c, String label) {
+        TextView t = Ui.text(c, label, Ui.MUTED, 12.5f, true);
+        t.setGravity(Gravity.CENTER);
+        t.setClickable(true);
+        t.setPadding(Ui.dp(c, 8), Ui.dp(c, 11), Ui.dp(c, 8), Ui.dp(c, 11));
+        return t;
+    }
+
+    private void setTtsEngine(String engine) {
+        ttsEngine = "m5".equals(engine) ? "m5" : "system";
+        boolean m5 = "m5".equals(ttsEngine);
+        engineSystem.setTextColor(m5 ? Ui.MUTED : Ui.TEXT);
+        engineM5.setTextColor(m5 ? Ui.TEXT : Ui.MUTED);
+        engineSystem.setBackground(m5
+                ? Ui.round(0x14FFFFFF, 13, Ui.BORDER_SOFT, 0.8f, getContext())
+                : Ui.softPill(13, getContext()));
+        engineM5.setBackground(m5
+                ? Ui.softPill(13, getContext())
+                : Ui.round(0x14FFFFFF, 13, Ui.BORDER_SOFT, 0.8f, getContext()));
+        ttsBox.setVisibility(m5 ? VISIBLE : GONE);
+    }
+
+    private void saveTts() {
+        ZfApp.prefs.edit()
+                .putString(ZfApp.P_TTS_ENGINE, ttsEngine)
+                .putString(ZfApp.P_TTS_URL, ttsUrl.getText().toString().trim())
+                .putString(ZfApp.P_TTS_MODEL, ttsModelName.getText().toString().trim())
+                .putString(ZfApp.P_TTS_VOICE, ttsVoice.getText().toString().trim())
+                .apply();
+    }
+
     private LinearLayout card(Context c, String title) {
         LinearLayout card = Ui.column(c);
         card.setBackground(Ui.glassCard(20, c));
@@ -373,16 +479,20 @@ public class SettingsView extends LinearLayout {
     // ------------------------------------------------------------------
     public void reload() {
         baseUrl.setText(ZfApp.prefs.getString(ZfApp.P_BASE_URL, "https://api.deepseek.com/v1"));
-        apiKey.setText(ZfApp.prefs.getString(ZfApp.P_API_KEY, ""));
+        apiKey.setText(SecretStore.apiKey(getContext()));
         model.setText(ZfApp.prefs.getString(ZfApp.P_MODEL, "deepseek-chat"));
         temperature.setText(String.valueOf(ZfApp.prefs.getFloat(ZfApp.P_TEMP, 0.8f)));
         history.setText(String.valueOf(ZfApp.prefs.getInt(ZfApp.P_HISTORY, 24)));
         maxTokens.setText(String.valueOf(ZfApp.prefs.getInt(ZfApp.P_MAX_TOKENS, 0)));
         extra.setText(ZfApp.prefs.getString(ZfApp.P_EXTRA_PROMPT, ""));
         autoRead.setChecked(ZfApp.prefs.getBoolean(ZfApp.P_AUTO_READ, false));
+        setTtsEngine(ZfApp.ttsEngine());
+        ttsUrl.setText(ZfApp.ttsUrl());
+        ttsModelName.setText(ZfApp.ttsModel());
+        ttsVoice.setText(ZfApp.ttsVoice());
         status.setText(ZfApp.configured()
                 ? "已配置 · " + model.getText().toString()
-                : "还没填 API Key，聊天会一直提示去配置");
+                : "配置不完整：填服务地址和 API Key（本地 Ollama 可留空）");
         status.setTextColor(ZfApp.configured() ? Ui.OK : Ui.MUTED);
     }
 
@@ -398,6 +508,10 @@ public class SettingsView extends LinearLayout {
             host.toast("模型名不能为空");
             return;
         }
+        if (!SecretStore.setApiKey(getContext(), key)) {
+            host.toast("Key 加密保存失败，请重试");
+            return;
+        }
         double t = parseDouble(temperature.getText().toString(), 0.8);
         t = Math.max(0, Math.min(2, t));
         int h = (int) parseDouble(history.getText().toString(), 24);
@@ -406,7 +520,6 @@ public class SettingsView extends LinearLayout {
 
         ZfApp.prefs.edit()
                 .putString(ZfApp.P_BASE_URL, url)
-                .putString(ZfApp.P_API_KEY, key)
                 .putString(ZfApp.P_MODEL, m)
                 .putFloat(ZfApp.P_TEMP, (float) t)
                 .putInt(ZfApp.P_HISTORY, h)
@@ -414,6 +527,7 @@ public class SettingsView extends LinearLayout {
                 .putString(ZfApp.P_EXTRA_PROMPT, extra.getText().toString())
                 .putBoolean(ZfApp.P_AUTO_READ, autoRead.isChecked())
                 .apply();
+        saveTts();
         reload();
         host.toast("已保存");
     }
@@ -442,8 +556,13 @@ public class SettingsView extends LinearLayout {
         StringBuilder sb = new StringBuilder();
         sb.append("ZF AI · ").append(ch.name).append("\n\n");
         for (Store.Message m : all) {
-            sb.append("user".equals(m.role) ? "我" : ch.name).append("：")
-                    .append(m.content).append("\n\n");
+            sb.append("user".equals(m.role) ? "我" : ch.name).append("：");
+            if (!TextUtils.isEmpty(m.imagePath)) {
+                sb.append(m.content == null || m.content.isEmpty() ? "[图片]" : m.content + " [图片]");
+            } else {
+                sb.append(m.content);
+            }
+            sb.append("\n\n");
         }
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");

@@ -8,12 +8,14 @@ import android.content.DialogInterface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -21,6 +23,9 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -29,6 +34,8 @@ import java.util.Locale;
 
 /** 对话页：本地存储 + 直连模型，流式逐字。 */
 public class ChatView extends LinearLayout {
+
+    private static final int PAGE = 50;
 
     public interface Host {
         long currentCharacterId();
@@ -45,11 +52,17 @@ public class ChatView extends LinearLayout {
 
         void listen(MainActivity.VoiceResult cb);
 
+        void pickImage(ImageResult cb);
+
         void toast(String s);
 
         void confirm(String title, String message, Runnable onYes);
 
         void openPc();
+    }
+
+    public interface ImageResult {
+        void onImage(android.net.Uri uri);
     }
 
     private final Host host;
@@ -68,6 +81,8 @@ public class ChatView extends LinearLayout {
     private final EditText input;
     private final FrameLayout sendBtn;
     private final android.widget.ImageView sendIcon;
+    private final LinearLayout previewBox;
+    private final ImageView previewImage;
     private final ChatAdapter adapter = new ChatAdapter();
     private final List<Store.Message> data = new ArrayList<>();
 
@@ -77,6 +92,10 @@ public class ChatView extends LinearLayout {
     private StringBuilder streamBuf;
     private long lastNotify;
     private boolean follow = true;
+    private String pendingImagePath;
+    private boolean imageBusy;
+    private boolean hasMore;
+    private boolean loadingOlder;
     /** 每次发送 +1：停止或切换角色后，旧请求回来的分片一律丢弃。 */
     private long streamSeq = 0;
 
@@ -257,6 +276,32 @@ public class ChatView extends LinearLayout {
         card.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        previewBox = Ui.row(context);
+        previewBox.setVisibility(GONE);
+        previewBox.setPadding(0, Ui.dp(context, 6), Ui.dp(context, 6), Ui.dp(context, 6));
+        previewImage = new ImageView(context);
+        previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        previewImage.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, context));
+        previewImage.setClipToOutline(true);
+        previewBox.addView(previewImage, new LinearLayout.LayoutParams(
+                Ui.dp(context, 54), Ui.dp(context, 54)));
+        TextView attached = Ui.text(context, "图片已附加", Ui.TEXT_2, 12, false);
+        attached.setPadding(Ui.dp(context, 10), 0, 0, 0);
+        previewBox.addView(attached, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView removeImage = Ui.text(context, "移除", Ui.DANGER, 12, false);
+        removeImage.setPadding(Ui.dp(context, 8), Ui.dp(context, 8),
+                Ui.dp(context, 8), Ui.dp(context, 8));
+        removeImage.setClickable(true);
+        removeImage.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                clearPendingImage(true);
+            }
+        });
+        previewBox.addView(removeImage);
+        card.addView(previewBox);
+
         LinearLayout tools = Ui.row(context);
         tools.setPadding(0, 0, 0, 0);
 
@@ -277,6 +322,29 @@ public class ChatView extends LinearLayout {
             }
         });
         tools.addView(mic);
+
+        LinearLayout image = Ui.iconButton(context, R.drawable.ic_image, Ui.MUTED,
+                0x14FFFFFF, 36, 18);
+        LinearLayout.LayoutParams imageLp = new LinearLayout.LayoutParams(
+                Ui.dp(context, 36), Ui.dp(context, 36));
+        imageLp.leftMargin = Ui.dp(context, 8);
+        image.setLayoutParams(imageLp);
+        image.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (imageBusy) {
+                    host.toast("图片还在处理中");
+                    return;
+                }
+                host.pickImage(new ImageResult() {
+                    @Override
+                    public void onImage(android.net.Uri uri) {
+                        attachImage(uri);
+                    }
+                });
+            }
+        });
+        tools.addView(image);
 
         LinearLayout read = Ui.iconButton(context, R.drawable.ic_speaker, Ui.MUTED,
                 0x14FFFFFF, 36, 18);
@@ -329,8 +397,32 @@ public class ChatView extends LinearLayout {
             public void onScroll(android.widget.AbsListView view, int first, int visible,
                                  int total) {
                 follow = first + visible >= total - 1;
+                if (first == 0 && hasMore && !loadingOlder && list.getChildCount() > 0) {
+                    loadOlder();
+                }
             }
         });
+    }
+
+    /** 滑到顶部时补一页旧消息，并保持当前可见位置不跳。 */
+    private void loadOlder() {
+        if (character == null || data.isEmpty() || !hasMore || loadingOlder) return;
+        loadingOlder = true;
+        int first = list.getFirstVisiblePosition();
+        View topView = list.getChildAt(0);
+        int top = topView == null ? 0 : topView.getTop();
+        long before = data.get(0).id;
+        List<Store.Message> older = ZfApp.store.messagesBefore(character.id, before, PAGE);
+        if (older.isEmpty()) {
+            hasMore = false;
+            loadingOlder = false;
+            return;
+        }
+        data.addAll(0, older);
+        hasMore = older.size() >= PAGE && ZfApp.store.hasOlder(character.id, older.get(0).id);
+        adapter.notifyDataSetChanged();
+        list.setSelectionFromTop(first + older.size(), top);
+        loadingOlder = false;
     }
 
     // ------------------------------------------------------------------
@@ -352,6 +444,7 @@ public class ChatView extends LinearLayout {
             avatar.setText("Z");
             data.clear();
             adapter.notifyDataSetChanged();
+            hasMore = false;
             updateEmpty();
             return;
         }
@@ -364,7 +457,9 @@ public class ChatView extends LinearLayout {
         avatar.setBackground(Ui.gradCircle(tint, Ui.mix(tint, 0xFFFFFFFF, 0.28f)));
 
         data.clear();
-        data.addAll(ZfApp.store.messages(character.id, 200));
+        data.addAll(ZfApp.store.messages(character.id, PAGE));
+        hasMore = data.size() >= PAGE && ZfApp.store.hasOlder(character.id, data.get(0).id);
+        loadingOlder = false;
 
         // 新角色第一次进来：把开场白落库，省得对话区一片空白
         if (data.isEmpty() && !TextUtils.isEmpty(character.greeting)) {
@@ -401,13 +496,58 @@ public class ChatView extends LinearLayout {
         hintBar.setVisibility(ZfApp.configured() ? GONE : VISIBLE);
     }
 
+    private void attachImage(final android.net.Uri uri) {
+        imageBusy = true;
+        host.toast("正在处理图片…");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final String path = ImageStore.save(getContext(), uri);
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            imageBusy = false;
+                            clearPendingImage(true);
+                            pendingImagePath = path;
+                            previewImage.setImageBitmap(ImageStore.loadThumb(path));
+                            previewBox.setVisibility(VISIBLE);
+                        }
+                    });
+                } catch (final Exception e) {
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            imageBusy = false;
+                            host.toast("图片处理失败：" + e.getMessage());
+                        }
+                    });
+                }
+            }
+        }, "zfai-image").start();
+    }
+
+    private void clearPendingImage(boolean deleteFile) {
+        if (deleteFile && pendingImagePath != null) {
+            ImageStore.delete(getContext(), pendingImagePath);
+        }
+        pendingImagePath = null;
+        previewBox.setVisibility(GONE);
+        previewImage.setImageDrawable(null);
+    }
+
     // ------------------------------------------------------------------
     // 发送
     // ------------------------------------------------------------------
     private void send() {
         if (generating) return;
         final String text = input.getText().toString().trim();
-        if (text.isEmpty()) return;
+        final String imagePath = pendingImagePath;
+        if (text.isEmpty() && TextUtils.isEmpty(imagePath)) return;
+        if (imageBusy) {
+            host.toast("图片还在处理中，稍等");
+            return;
+        }
         if (character == null) {
             host.toast("先建一个角色");
             return;
@@ -419,12 +559,17 @@ public class ChatView extends LinearLayout {
         }
         input.setText("");
 
+        Speaker.get(getContext()).stop();
         Store.Message um = new Store.Message();
         um.characterId = character.id;
         um.role = "user";
         um.content = text;
+        um.imagePath = imagePath == null ? "" : imagePath;
         ZfApp.store.insertMessage(um);
         data.add(um);
+        pendingImagePath = null;
+        previewBox.setVisibility(GONE);
+        previewImage.setImageDrawable(null);
 
         Store.Message am = new Store.Message();
         am.characterId = character.id;
@@ -488,7 +633,8 @@ public class ChatView extends LinearLayout {
         adapter.notifyDataSetChanged();
         if (follow) list.setSelection(adapter.getCount() - 1);
         if (error == null && ZfApp.autoRead() && !streamMsg.error) {
-            Speaker.get(getContext()).speak(plain(content));
+            Speaker.get(getContext()).speak(plain(content),
+                    character == null ? null : character.voice, null);
         }
         streamMsg = null;
         streamBuf = null;
@@ -523,13 +669,59 @@ public class ChatView extends LinearLayout {
                 arr.put(new JSONObject().put("role", "system").put("content", sys));
             }
             List<Store.Message> hist = ZfApp.store.messages(character.id, ZfApp.historyLimit());
-            for (Store.Message m : hist) {
-                if (m.error || TextUtils.isEmpty(m.content.trim())) continue;
-                arr.put(new JSONObject().put("role", m.role).put("content", m.content));
+            // 只带最近两张图，避免长对话把请求体撑得太大
+            boolean[] withImage = new boolean[hist.size()];
+            int imageBudget = 2;
+            for (int i = hist.size() - 1; i >= 0 && imageBudget > 0; i--) {
+                Store.Message m = hist.get(i);
+                if (!TextUtils.isEmpty(m.imagePath)) {
+                    withImage[i] = true;
+                    imageBudget--;
+                }
+            }
+            for (int i = 0; i < hist.size(); i++) {
+                Store.Message m = hist.get(i);
+                if (m.error) continue;
+                String text = m.content == null ? "" : m.content.trim();
+                String image = m.imagePath == null ? "" : m.imagePath;
+                boolean imageOk = withImage[i] && !TextUtils.isEmpty(image);
+                if (text.isEmpty() && !imageOk) continue;
+
+                JSONObject msg = new JSONObject().put("role", m.role);
+                String dataUrl = imageOk ? imageDataUrl(image) : null;
+                if (dataUrl != null) {
+                    JSONArray parts = new JSONArray();
+                    if (!text.isEmpty()) {
+                        parts.put(new JSONObject().put("type", "text").put("text", text));
+                    }
+                    parts.put(new JSONObject().put("type", "image_url")
+                            .put("image_url", new JSONObject().put("url", dataUrl)));
+                    msg.put("content", parts);
+                } else {
+                    msg.put("content", text);
+                }
+                arr.put(msg);
             }
         } catch (Exception ignored) {
         }
         return arr;
+    }
+
+    private static String imageDataUrl(String path) {
+        try {
+            File f = new File(path);
+            if (!f.isFile() || f.length() <= 0) return null;
+            try (FileInputStream in = new FileInputStream(f);
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                return "data:image/jpeg;base64,"
+                        + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private String systemPrompt() {
@@ -561,7 +753,14 @@ public class ChatView extends LinearLayout {
         for (int i = data.size() - 1; i >= 0; i--) {
             Store.Message m = data.get(i);
             if ("assistant".equals(m.role) && !TextUtils.isEmpty(m.content) && !m.error) {
-                Speaker.get(getContext()).speak(plain(m.content));
+                Speaker.get(getContext()).speak(plain(m.content),
+                        character == null ? null : character.voice,
+                        new Speaker.Listener() {
+                            @Override
+                            public void onError(String message) {
+                                host.toast(message);
+                            }
+                        });
                 return;
             }
         }
@@ -692,10 +891,21 @@ public class ChatView extends LinearLayout {
                 h.bubble.setPadding(Ui.dp(c, 14), Ui.dp(c, 9),
                         Ui.dp(c, 14), Ui.dp(c, 11));
                 h.meta = Ui.text(c, "", Ui.FAINT, 9.5f, false);
+                h.bubble.addView(h.meta);
+                h.image = new ImageView(c);
+                h.image.setAdjustViewBounds(true);
+                h.image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                h.image.setMaxHeight(Ui.dp(c, 280));
+                h.image.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, c));
+                h.image.setClipToOutline(true);
+                h.image.setVisibility(GONE);
+                LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
+                        Ui.dp(c, 200), ViewGroup.LayoutParams.WRAP_CONTENT);
+                imgLp.topMargin = Ui.dp(c, 6);
+                h.bubble.addView(h.image, imgLp);
                 h.body = Ui.text(c, "", Ui.TEXT, 15, false);
                 h.body.setLineSpacing(Ui.dp(c, 4), 1f);
                 h.body.setPadding(0, Ui.dp(c, 4), 0, 0);
-                h.bubble.addView(h.meta);
                 h.bubble.addView(h.body);
                 row.addView(h.bubble);
                 row.setTag(h);
@@ -739,6 +949,26 @@ public class ChatView extends LinearLayout {
             h.meta.setTextColor(mine ? 0xB3EAF1FF : Ui.FAINT);
 
             String text = m.content == null ? "" : m.content;
+            boolean hasImage = !TextUtils.isEmpty(m.imagePath)
+                    && new File(m.imagePath).isFile();
+            if (hasImage) {
+                android.graphics.Bitmap bmp = ImageStore.loadThumb(m.imagePath);
+                if (bmp != null) {
+                    h.image.setImageBitmap(bmp);
+                    h.image.setVisibility(VISIBLE);
+                    ViewGroup.LayoutParams ilp = h.image.getLayoutParams();
+                    ilp.width = Math.min(maxW, Ui.dp(c, 220));
+                    h.image.setLayoutParams(ilp);
+                } else {
+                    h.image.setVisibility(GONE);
+                    h.image.setImageDrawable(null);
+                }
+            } else {
+                h.image.setVisibility(GONE);
+                h.image.setImageDrawable(null);
+            }
+            h.body.setVisibility(text.isEmpty() ? GONE : VISIBLE);
+
             boolean streaming = generating && streamMsg != null && m.id == streamMsg.id;
             String html = markdown(text);
             if (streaming) html = html + "<font color=\"#D9CCFF\">▍</font>";
@@ -760,6 +990,7 @@ public class ChatView extends LinearLayout {
         LinearLayout bubble;
         TextView meta;
         TextView body;
+        ImageView image;
         TextView avatar;
     }
 
@@ -772,10 +1003,22 @@ public class ChatView extends LinearLayout {
                         if (which == 0) {
                             ClipboardManager cm = (ClipboardManager) getContext()
                                     .getSystemService(Context.CLIPBOARD_SERVICE);
-                            cm.setPrimaryClip(ClipData.newPlainText("ZF AI", m.content));
+                            String copy = TextUtils.isEmpty(m.content) ? "[图片]" : m.content;
+                            cm.setPrimaryClip(ClipData.newPlainText("ZF AI", copy));
                             host.toast("已复制");
                         } else if (which == 1) {
-                            Speaker.get(getContext()).speak(plain(m.content));
+                            if (TextUtils.isEmpty(m.content)) {
+                                host.toast("这条消息没有可朗读的文字");
+                            } else {
+                                Speaker.get(getContext()).speak(plain(m.content),
+                                        character == null ? null : character.voice,
+                                        new Speaker.Listener() {
+                                            @Override
+                                            public void onError(String message) {
+                                                host.toast(message);
+                                            }
+                                        });
+                            }
                         } else {
                             ZfApp.store.deleteMessage(m.id);
                             reload();

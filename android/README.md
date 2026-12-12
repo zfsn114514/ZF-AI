@@ -4,10 +4,11 @@
 
 - 包名 `com.zfai.chat`，应用名 **ZF AI**
 - minSdk 23（Android 6.0），targetSdk 34
-- 纯 framework 实现，不依赖 AndroidX / Google Play 服务，APK 约 110 KB
+- 纯 framework 实现，不依赖 AndroidX / Google Play 服务，APK 约 127 KB
 - 只走 `POST /chat/completions`，OpenAI、DeepSeek、Kimi、通义、本地 Ollama/one-api 都能接
-- 界面全部代码绘制（`res/drawable` 里只有 15 个自绘矢量图标），换配色只改 `Ui.java` 顶部常量
+- 界面全部代码绘制（`res/drawable` 里只有 16 个自绘矢量图标），换配色只改 `Ui.java` 顶部常量
 - 与桌面端同一套「极光玻璃」语言：近黑蓝底、薄荷/天蓝/淡紫渐变、半透明玻璃卡片、悬浮底部 dock
+- API Key 和电脑版口令用 Android Keystore 加密，密文独立存放且排除在系统备份之外
 
 ## 两种用法
 
@@ -49,9 +50,11 @@ android/
 │  │  ├─ UpdateChecker.java    # GitHub Releases 检查（API + atom 兜底）
 │  │  ├─ ChatClient.java       # SSE 流式客户端
 │  │  ├─ Store.java            # SQLite：角色/消息/记忆
-│  │  ├─ Speaker.java          # 系统 TTS
+│  │  ├─ SecretStore.java      # Keystore 加密 API Key / 电脑口令
+│  │  ├─ ImageStore.java       # 聊天图片压缩、缩略图、清理
+│  │  ├─ Speaker.java          # 系统 TTS / M5-TTS
 │  │  └─ Ui.java               # 颜色与控件工厂
-│  └─ res/                     # 名称、主题、图标
+│  └─ res/                     # 名称、主题、图标、备份规则
 ├─ tools/make_icons.py         # 生成紫渐变 Z 图标
 └─ build_apk.ps1               # 一键打包（aapt2 + javac + d8 + apksigner）
 ```
@@ -62,8 +65,8 @@ android/
 本机已装在 `C:\Android\sdk` 与 `C:\Program Files\Java\jdk-21`。
 
 ```powershell
-pwsh -File android\build_apk.ps1 -VersionName 3.2.0 -VersionCode 8
-# 产物：dist\android\ZF-AI-3.2.0.apk
+pwsh -File android\build_apk.ps1 -VersionName 3.3.0 -VersionCode 9
+# 产物：dist\android\ZF-AI-3.3.0.apk
 ```
 
 > 构建脚本自动挑 `build-tools` 里最高的版本。34.0.0 自带的 d8（R8 8.2.2）处理
@@ -86,7 +89,7 @@ pwsh -File android\build_apk.ps1 -VersionName 3.2.0 -VersionCode 8
 
 ### 发版约定（重要）
 
-1. 安卓 Release 的 tag 必须含 `android`，例如 `android-v3.2.0`。
+1. 安卓 Release 的 tag 必须含 `android`，例如 `android-v3.3.0`。
    不要拿桌面版 tag（`v0.5.3`）发安卓包——两边版本号体系不同，
    直接比会把 `0.5.3` 判成比 `2.0.0` 旧，永远显示"已是最新"。
 2. 资产里上传构建脚本产出的 `ZF-AI-x.y.z.apk`。
@@ -112,18 +115,28 @@ $jdk="C:\Program Files\Java\jdk-21"; $aj="C:\Android\sdk\platforms\android-34\an
 
 | 页面 | 能力 |
 |---|---|
-| 对话 | 流式逐字、Markdown（粗体/斜体/行内代码/代码块）、长按复制-朗读-删除、上下文条数可调、停止生成、错误就地显示在气泡里；极光空状态与玻璃输入卡 |
-| 角色 | 多角色；名字、签名、人设（system prompt）、开场白；新建/编辑/删除；点一下切过去聊；玻璃角色卡与当前角色胶囊 |
+| 对话 | 流式逐字、Markdown（粗体/斜体/行内代码/代码块）、长按复制-朗读-删除、上下文条数可调、停止生成、错误就地显示在气泡里；极光空状态与玻璃输入卡；滑到顶部自动加载更早消息；选图、压缩、预览与多模态发送 |
+| 角色 | 多角色；名字、签名、人设（system prompt）、开场白、M5-TTS 音色；新建/编辑/删除；点一下切过去聊；玻璃角色卡与当前角色胶囊 |
 | 记忆 | 给当前角色攒"他记得的事"，每次请求自动拼进 system；编号玻璃条目与空状态 |
-| 设置 | 服务地址、Key、模型、温度、上下文条数、最大 tokens、附加提示词、自动朗读、清空记录、检查更新（GitHub）；分组玻璃卡与悬浮保存条 |
+| 设置 | 服务地址、Key、模型、温度、上下文条数、最大 tokens、附加提示词、自动朗读、朗读引擎（系统 / M5-TTS）、M5 地址/模型/默认音色、清空记录、检查更新（GitHub）；分组玻璃卡与悬浮保存条 |
 
-另外：系统 TTS 朗读最近一条回复，系统语音识别填进输入框。
+另外：系统 TTS / M5-TTS 朗读最近一条回复，系统语音识别填进输入框；图片消息需要所选模型支持视觉输入。
+
+### M5-TTS 怎么接
+
+手机不跑模型，只通过局域网调用电脑上的 OpenAI 兼容 `/audio/speech`：
+
+1. 在电脑启动 M5-TTS（默认 `http://0.0.0.0:8891`，接口路径 `/v1/audio/speech`）。
+2. 手机设置页「朗读」选 **M5-TTS**，地址填 `http://电脑局域网IP:8891/v1`，模型 `m5-tts`。
+3. 想给角色不同声音，在角色编辑里填 M5 音色名；留空用设置页默认音色。
+4. 连接失败会自动回退系统 TTS，不会让聊天卡住。
 
 ## 和桌面版的差别
 
 - 没有群聊、表情包、日记、时间线、关系值、角色主动消息——这些依赖桌面端的素材库和后台调度。
 - 数据只在本机，不跨设备同步；换手机不会跟过去。
-- 没有图片理解；发图能力没做。
+- 图片消息已支持，但需要模型本身支持视觉；纯文本模型会返回服务端错误。
+- API Key 和电脑版口令用系统 Keystore 加密，密文不进入系统备份；恢复或换机后需要重新填一次。
 
 ## 限制
 

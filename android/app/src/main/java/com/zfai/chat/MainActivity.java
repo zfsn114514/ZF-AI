@@ -24,6 +24,7 @@ public class MainActivity extends Activity implements ChatView.Host {
 
     private static final int REQ_VOICE = 3001;
     private static final int REQ_MIC_PERM = 3002;
+    private static final int REQ_IMAGE = 3003;
 
     public interface VoiceResult {
         void onText(String text);
@@ -39,6 +40,7 @@ public class MainActivity extends Activity implements ChatView.Host {
     private final ArrayList<LinearLayout> tabBoxes = new ArrayList<>();
     private final ArrayList<android.widget.ImageView> tabIcons = new ArrayList<>();
     private VoiceResult pendingVoice;
+    private ChatView.ImageResult pendingImage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -246,6 +248,21 @@ public class MainActivity extends Activity implements ChatView.Host {
     }
 
     @Override
+    public void pickImage(ChatView.ImageResult cb) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            pendingImage = cb;
+            startActivityForResult(Intent.createChooser(intent, "选择图片"), REQ_IMAGE);
+        } catch (Exception e) {
+            pendingImage = null;
+            toast("这台手机没有可用的图片选择器");
+        }
+    }
+
+    @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQ_MIC_PERM) {
@@ -267,6 +284,14 @@ public class MainActivity extends Activity implements ChatView.Host {
                 ArrayList<String> texts =
                         data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
                 if (texts != null && !texts.isEmpty()) cb.onText(texts.get(0));
+            }
+            return;
+        }
+        if (requestCode == REQ_IMAGE) {
+            ChatView.ImageResult cb = pendingImage;
+            pendingImage = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && cb != null) {
+                cb.onImage(data.getData());
             }
             return;
         }

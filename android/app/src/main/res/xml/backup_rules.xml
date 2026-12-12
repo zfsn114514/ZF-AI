@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- API Key / 电脑口令的密文单独存放，不进入系统云备份 -->
+    <exclude domain="sharedpref" path="zfai_secret.xml" />
+</full-backup-content>

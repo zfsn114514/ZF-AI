@@ -251,6 +251,9 @@ public class CharactersView extends LinearLayout {
         TextView l4 = Ui.text(c, "开场白", Ui.MUTED, 12, false);
         final EditText greeting = field(c, "第一次打开对话时他说的话",
                 creating ? "" : existing.greeting, false);
+        TextView l5 = Ui.text(c, "朗读音色（M5-TTS，可选）", Ui.MUTED, 12, false);
+        final EditText voice = field(c, "留空用服务端默认音色",
+                creating ? "" : existing.voice, false);
 
         box.addView(l1);
         box.addView(name, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -266,6 +269,10 @@ public class CharactersView extends LinearLayout {
         box.addView(l4, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 10, c));
         box.addView(greeting, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 4, c));
+        box.addView(l5, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 10, c));
+        box.addView(voice, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 4, c));
 
         ScrollView scroll = new ScrollView(c);
@@ -301,6 +308,7 @@ public class CharactersView extends LinearLayout {
                 ch.tagline = tag.getText().toString().trim();
                 ch.persona = persona.getText().toString();
                 ch.greeting = greeting.getText().toString().trim();
+                ch.voice = voice.getText().toString().trim();
                 if (existing == null) {
                     long id = ZfApp.store.insertCharacter(ch);
                     host.setCurrentCharacter(id);

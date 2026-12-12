@@ -49,7 +49,7 @@ public class WebChatActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String raw = ZfApp.prefs.getString(P_PC_URL, DEFAULT_PC_URL);
-        String token = ZfApp.prefs.getString(P_PC_TOKEN, "");
+        String token = SecretStore.pcToken(this);
         home = pageUrl(raw, token);
         host = hostOf(home);
 
