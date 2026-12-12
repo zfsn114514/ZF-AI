@@ -37,17 +37,25 @@ public class SettingsView extends LinearLayout {
         super(context);
         this.host = host;
         setOrientation(VERTICAL);
-        setBackgroundColor(Ui.BG);
+        setBackgroundColor(0x00000000);
 
-        TextView title = Ui.text(context, "设置", Ui.TEXT, 21, true);
-        title.setPadding(Ui.dp(context, 16), Ui.dp(context, 16),
-                Ui.dp(context, 16), Ui.dp(context, 10));
-        addView(title, Ui.matchWrap());
+        LinearLayout header = Ui.row(context);
+        header.setPadding(Ui.dp(context, 18), Ui.dp(context, 14),
+                Ui.dp(context, 18), Ui.dp(context, 4));
+        TextView title = Ui.text(context, "设置", Ui.TEXT, 22, true);
+        header.addView(title, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(Ui.pill(context, "v" + UpdateChecker.currentVersion(context), Ui.FAINT));
+        addView(header, Ui.matchWrap());
+
+        status = Ui.text(context, "", Ui.MUTED, 11.5f, false);
+        status.setPadding(Ui.dp(context, 19), 0, Ui.dp(context, 19), Ui.dp(context, 10));
+        addView(status);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         LinearLayout box = Ui.column(context);
-        box.setPadding(Ui.dp(context, 14), 0, Ui.dp(context, 14), Ui.dp(context, 16));
+        box.setPadding(Ui.dp(context, 14), 0, Ui.dp(context, 14), Ui.dp(context, 12));
         scroll.addView(box, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LinearLayout.LayoutParams(
@@ -98,7 +106,10 @@ public class SettingsView extends LinearLayout {
         autoRead = new Switch(context);
         autoRead.setText("自动朗读回复");
         autoRead.setTextColor(Ui.TEXT);
-        autoRead.setTextSize(13);
+        autoRead.setTextSize(13.5f);
+        autoRead.setPadding(0, Ui.dp(context, 2), 0, Ui.dp(context, 2));
+        autoRead.setTrackTintList(android.content.res.ColorStateList.valueOf(0x33FFFFFF));
+        autoRead.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
         chat.addView(autoRead);
 
         extra = field(context, "附加提示词，比如「回答控制在三句以内」", false);
@@ -137,7 +148,8 @@ public class SettingsView extends LinearLayout {
         pc.addView(label(context, "访问口令（可选）"));
         pc.addView(pcToken);
 
-        TextView openPc = Ui.button(context, "打开电脑版", Ui.SURFACE2, Ui.TEXT, 12);
+        TextView openPc = Ui.button(context, "打开电脑版", 0x14FFFFFF, Ui.TEXT, 13);
+        openPc.setBackground(Ui.round(0x14FFFFFF, 13, Ui.BORDER_SOFT, 0.8f, context));
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         openLp.topMargin = Ui.dp(context, 12);
@@ -232,20 +244,21 @@ public class SettingsView extends LinearLayout {
         dataBox.addView(note);
         box.addView(dataBox);
 
-        status = Ui.text(context, "", Ui.MUTED, 11, false);
-        status.setPadding(Ui.dp(context, 4), Ui.dp(context, 10), Ui.dp(context, 4), 0);
-        box.addView(status);
-
         // ---- 保存 / 测试 ----
         LinearLayout bottom = Ui.row(context);
+        bottom.setBackground(Ui.round(0xE60C111A, 20, Ui.BORDER, 0.8f, context));
+        bottom.setPadding(Ui.dp(context, 6), Ui.dp(context, 6),
+                Ui.dp(context, 6), Ui.dp(context, 6));
+        bottom.setElevation(Ui.dp(context, 8));
         LinearLayout.LayoutParams bottomLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bottomLp.setMargins(Ui.dp(context, 14), Ui.dp(context, 6), Ui.dp(context, 14), Ui.dp(context, 10));
+        bottomLp.setMargins(Ui.dp(context, 14), Ui.dp(context, 4),
+                Ui.dp(context, 14), Ui.dp(context, 10));
         bottom.setLayoutParams(bottomLp);
 
         TextView test = Ui.ghostButton(context, "测试连接");
         test.setTextColor(Ui.ACCENT);
-        test.setBackground(Ui.round(Ui.SURFACE2, 12, Ui.BORDER, 1, context));
+        test.setBackground(Ui.round(0x14FFFFFF, 13, Ui.BORDER_SOFT, 0.8f, context));
         test.setPadding(0, Ui.dp(context, 12), 0, Ui.dp(context, 12));
         LinearLayout.LayoutParams testLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -262,7 +275,7 @@ public class SettingsView extends LinearLayout {
         TextView save = Ui.primaryButton(context, "保存设置");
         save.setPadding(0, Ui.dp(context, 13), 0, Ui.dp(context, 13));
         save.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f));
         save.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -296,34 +309,54 @@ public class SettingsView extends LinearLayout {
     // ------------------------------------------------------------------
     private LinearLayout card(Context c, String title) {
         LinearLayout card = Ui.column(c);
-        card.setBackground(Ui.round(Ui.SURFACE, 18, Ui.BORDER, 1, c));
-        card.setPadding(Ui.dp(c, 15), Ui.dp(c, 14), Ui.dp(c, 15), Ui.dp(c, 15));
+        card.setBackground(Ui.glassCard(20, c));
+        card.setElevation(Ui.dp(c, 2));
+        card.setPadding(Ui.dp(c, 16), Ui.dp(c, 15), Ui.dp(c, 16), Ui.dp(c, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(c, 12);
         card.setLayoutParams(lp);
-        TextView t = Ui.text(c, title, Ui.ACCENT, 11.5f, true);
-        t.setLetterSpacing(0.06f);
-        t.setPadding(0, 0, 0, Ui.dp(c, 8));
-        card.addView(t);
+
+        int res = R.drawable.ic_settings;
+        if (title.contains("模型")) res = R.drawable.ic_spark;
+        else if (title.contains("聊天")) res = R.drawable.ic_chat;
+        else if (title.contains("电脑")) res = R.drawable.ic_pc;
+        else if (title.contains("数据")) res = R.drawable.ic_memory;
+
+        LinearLayout head = Ui.row(c);
+        LinearLayout badge = new LinearLayout(c);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.round(0x14FFFFFF, 99, Ui.BORDER_SOFT, 0.8f, c));
+        badge.addView(Ui.icon(c, res, Ui.ACCENT, 15));
+        head.addView(badge, new LinearLayout.LayoutParams(
+                Ui.dp(c, 28), Ui.dp(c, 28)));
+        TextView t = Ui.text(c, title, Ui.TEXT, 13, true);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tLp.leftMargin = Ui.dp(c, 9);
+        head.addView(t, tLp);
+        LinearLayout.LayoutParams headLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headLp.bottomMargin = Ui.dp(c, 10);
+        card.addView(head, headLp);
         return card;
     }
 
     private TextView label(Context c, String text) {
-        TextView t = Ui.text(c, text, Ui.MUTED, 11, false);
-        t.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 4));
+        TextView t = Ui.text(c, text, Ui.FAINT, 11, false);
+        t.setPadding(0, Ui.dp(c, 11), 0, Ui.dp(c, 5));
         return t;
     }
 
     private EditText field(Context c, String hint, boolean secret) {
         EditText e = new EditText(c);
         e.setHint(hint);
-        e.setHintTextColor(Ui.MUTED);
+        e.setHintTextColor(Ui.FAINT);
         e.setTextColor(Ui.TEXT);
-        e.setTextSize(13);
+        e.setTextSize(13.5f);
         e.setSingleLine(true);
-        e.setBackground(Ui.round(Ui.SURFACE2, 10, c));
-        e.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        e.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, c));
+        e.setPadding(Ui.dp(c, 13), Ui.dp(c, 11), Ui.dp(c, 13), Ui.dp(c, 11));
         e.setInputType(InputType.TYPE_CLASS_TEXT
                 | (secret ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0));
         return e;
@@ -425,7 +458,7 @@ public class SettingsView extends LinearLayout {
 
     /** 检查更新的结果对话框：有新版本给下载按钮，其余情况给发布页入口。 */
     private void showUpdateResult(final UpdateChecker.Info info) {
-        AlertDialog.Builder b = new AlertDialog.Builder(getContext());
+        AlertDialog.Builder b = Ui.dialog(getContext());
         if (info.state == UpdateChecker.STATE_UPDATE) {
             StringBuilder msg = new StringBuilder();
             msg.append("当前版本 ").append(blank(info.current)).append(" → 最新 ")
@@ -505,7 +538,7 @@ public class SettingsView extends LinearLayout {
 
     private void presets() {
         final String[] names = {"DeepSeek", "OpenAI", "Kimi (Moonshot)", "Ollama（本机）"};
-        new AlertDialog.Builder(getContext())
+        Ui.dialog(getContext())
                 .setTitle("选择服务")
                 .setItems(names, new DialogInterface.OnClickListener() {
                     @Override

@@ -4,9 +4,10 @@
 
 - 包名 `com.zfai.chat`，应用名 **ZF AI**
 - minSdk 23（Android 6.0），targetSdk 34
-- 纯 framework 实现，不依赖 AndroidX / Google Play 服务，APK 约 98 KB
+- 纯 framework 实现，不依赖 AndroidX / Google Play 服务，APK 约 110 KB
 - 只走 `POST /chat/completions`，OpenAI、DeepSeek、Kimi、通义、本地 Ollama/one-api 都能接
-- 界面全部代码绘制（`res/drawable` 里只有 13 个自绘矢量图标），换配色只改 `Ui.java` 顶部常量
+- 界面全部代码绘制（`res/drawable` 里只有 15 个自绘矢量图标），换配色只改 `Ui.java` 顶部常量
+- 与桌面端同一套「极光玻璃」语言：近黑蓝底、薄荷/天蓝/淡紫渐变、半透明玻璃卡片、悬浮底部 dock
 
 ## 两种用法
 
@@ -38,7 +39,8 @@ android/
 │  ├─ AndroidManifest.xml
 │  ├─ java/com/zfai/chat/
 │  │  ├─ ZfApp.java            # Application：数据库 + 偏好
-│  │  ├─ MainActivity.java     # 底部四页壳
+│  │  ├─ MainActivity.java     # 底部四页壳（悬浮玻璃 dock）
+│  │  ├─ AuroraView.java       # 自绘极光背景
 │  │  ├─ WebChatActivity.java  # 电脑版（WebView 连桌面端网页）
 │  │  ├─ ChatView.java         # 对话（流式）
 │  │  ├─ CharactersView.java   # 角色与人设
@@ -60,8 +62,8 @@ android/
 本机已装在 `C:\Android\sdk` 与 `C:\Program Files\Java\jdk-21`。
 
 ```powershell
-pwsh -File android\build_apk.ps1 -VersionName 3.1.1 -VersionCode 7
-# 产物：dist\android\ZF-AI-3.1.1.apk
+pwsh -File android\build_apk.ps1 -VersionName 3.2.0 -VersionCode 8
+# 产物：dist\android\ZF-AI-3.2.0.apk
 ```
 
 > 构建脚本自动挑 `build-tools` 里最高的版本。34.0.0 自带的 d8（R8 8.2.2）处理
@@ -84,7 +86,7 @@ pwsh -File android\build_apk.ps1 -VersionName 3.1.1 -VersionCode 7
 
 ### 发版约定（重要）
 
-1. 安卓 Release 的 tag 必须含 `android`，例如 `android-v3.1.1`。
+1. 安卓 Release 的 tag 必须含 `android`，例如 `android-v3.2.0`。
    不要拿桌面版 tag（`v0.5.3`）发安卓包——两边版本号体系不同，
    直接比会把 `0.5.3` 判成比 `2.0.0` 旧，永远显示"已是最新"。
 2. 资产里上传构建脚本产出的 `ZF-AI-x.y.z.apk`。
@@ -110,10 +112,10 @@ $jdk="C:\Program Files\Java\jdk-21"; $aj="C:\Android\sdk\platforms\android-34\an
 
 | 页面 | 能力 |
 |---|---|
-| 对话 | 流式逐字、Markdown（粗体/斜体/行内代码/代码块）、长按复制-朗读-删除、上下文条数可调、停止生成、错误就地显示在气泡里 |
-| 角色 | 多角色；名字、签名、人设（system prompt）、开场白；新建/编辑/删除；点一下切过去聊 |
-| 记忆 | 给当前角色攒"他记得的事"，每次请求自动拼进 system |
-| 设置 | 服务地址、Key、模型、温度、上下文条数、最大 tokens、附加提示词、自动朗读、清空记录、检查更新（GitHub） |
+| 对话 | 流式逐字、Markdown（粗体/斜体/行内代码/代码块）、长按复制-朗读-删除、上下文条数可调、停止生成、错误就地显示在气泡里；极光空状态与玻璃输入卡 |
+| 角色 | 多角色；名字、签名、人设（system prompt）、开场白；新建/编辑/删除；点一下切过去聊；玻璃角色卡与当前角色胶囊 |
+| 记忆 | 给当前角色攒"他记得的事"，每次请求自动拼进 system；编号玻璃条目与空状态 |
+| 设置 | 服务地址、Key、模型、温度、上下文条数、最大 tokens、附加提示词、自动朗读、清空记录、检查更新（GitHub）；分组玻璃卡与悬浮保存条 |
 
 另外：系统 TTS 朗读最近一条回复，系统语音识别填进输入框。
 

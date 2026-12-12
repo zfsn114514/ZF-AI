@@ -23,6 +23,7 @@ public class CharactersView extends LinearLayout {
 
     private final ChatView.Host host;
     private final ListView list;
+    private final TextView count;
     private final Adapter adapter = new Adapter();
     private final List<Store.Character> data = new ArrayList<>();
 
@@ -30,18 +31,25 @@ public class CharactersView extends LinearLayout {
         super(context);
         this.host = host;
         setOrientation(VERTICAL);
-        setBackgroundColor(Ui.BG);
+        setBackgroundColor(0x00000000);
 
         LinearLayout header = Ui.row(context);
-        header.setPadding(Ui.dp(context, 16), Ui.dp(context, 16),
-                Ui.dp(context, 14), Ui.dp(context, 8));
-        TextView title = Ui.text(context, "角色", Ui.TEXT, 21, true);
+        header.setPadding(Ui.dp(context, 18), Ui.dp(context, 14),
+                Ui.dp(context, 16), Ui.dp(context, 8));
+        TextView title = Ui.text(context, "角色", Ui.TEXT, 22, true);
         header.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        count = Ui.pill(context, "0 位", Ui.MUTED);
+        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        countLp.rightMargin = Ui.dp(context, 10);
+        header.addView(count, countLp);
+
         LinearLayout add = Ui.iconButton(context, R.drawable.ic_plus, Ui.ON_ACCENT,
                 0, 38, 20);
-        add.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_B));
+        add.setBackground(Ui.grad3(Ui.GRAD_A, Ui.GRAD_B, Ui.GRAD_C, 99, context));
+        add.setElevation(Ui.dp(context, 4));
         add.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -51,16 +59,17 @@ public class CharactersView extends LinearLayout {
         header.addView(add);
         addView(header, Ui.matchWrap());
 
-        TextView tip = Ui.text(context, "点一下切过去聊 · 长按删除 · 编辑改人设", Ui.MUTED, 11, false);
-        tip.setPadding(Ui.dp(context, 17), 0, Ui.dp(context, 17), Ui.dp(context, 8));
+        TextView tip = Ui.text(context, "点一下切过去聊 · 长按删除 · 编辑改人设", Ui.FAINT, 11, false);
+        tip.setPadding(Ui.dp(context, 19), 0, Ui.dp(context, 19), Ui.dp(context, 8));
         addView(tip);
 
         list = new ListView(context);
-        list.setBackgroundColor(Ui.BG);
+        list.setBackgroundColor(0x00000000);
         list.setDivider(null);
         list.setDividerHeight(0);
         list.setVerticalScrollBarEnabled(false);
-        list.setPadding(Ui.dp(context, 14), 0, Ui.dp(context, 14), Ui.dp(context, 12));
+        list.setPadding(Ui.dp(context, 16), Ui.dp(context, 2),
+                Ui.dp(context, 16), Ui.dp(context, 16));
         list.setClipToPadding(false);
         list.setAdapter(adapter);
         addView(list, new LinearLayout.LayoutParams(
@@ -70,6 +79,7 @@ public class CharactersView extends LinearLayout {
     public void reload() {
         data.clear();
         data.addAll(ZfApp.store.characters());
+        count.setText(data.size() + " 位");
         adapter.notifyDataSetChanged();
     }
 
@@ -97,25 +107,26 @@ public class CharactersView extends LinearLayout {
             TextView avatar;
             TextView name;
             TextView tag;
+            TextView status;
             TextView edit;
             if (convertView == null) {
                 row = Ui.row(c);
-                row.setPadding(Ui.dp(c, 12), Ui.dp(c, 12),
-                        Ui.dp(c, 10), Ui.dp(c, 12));
-                row.setBackground(Ui.round(Ui.SURFACE, 18, c));
+                row.setPadding(Ui.dp(c, 13), Ui.dp(c, 13),
+                        Ui.dp(c, 12), Ui.dp(c, 13));
+                row.setBackground(Ui.glassCard(20, c));
 
-                avatar = Ui.text(c, "Z", 0xFFF6F2FF, 17, true);
+                avatar = Ui.text(c, "Z", Ui.ON_ACCENT, 18, true);
                 avatar.setGravity(Gravity.CENTER);
                 row.addView(avatar, new LinearLayout.LayoutParams(
-                        Ui.dp(c, 46), Ui.dp(c, 46)));
+                        Ui.dp(c, 52), Ui.dp(c, 52)));
 
                 LinearLayout box = Ui.column(c);
                 LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                boxLp.leftMargin = Ui.dp(c, 13);
+                boxLp.leftMargin = Ui.dp(c, 14);
                 row.addView(box, boxLp);
 
-                name = Ui.text(c, "", Ui.TEXT, 15.5f, true);
+                name = Ui.text(c, "", Ui.TEXT, 16, true);
                 box.addView(name);
                 tag = Ui.text(c, "", Ui.MUTED, 11.5f, false);
                 tag.setMaxLines(1);
@@ -123,43 +134,53 @@ public class CharactersView extends LinearLayout {
                 box.addView(tag, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 4, c));
 
-                edit = Ui.text(c, "编辑", Ui.MUTED, 11, false);
+                status = Ui.pill(c, "当前", Ui.MINT);
+                status.setVisibility(GONE);
+                LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                statusLp.rightMargin = Ui.dp(c, 8);
+                row.addView(status, statusLp);
+
+                edit = Ui.text(c, "编辑", Ui.TEXT_2, 11.5f, false);
                 edit.setGravity(Gravity.CENTER);
-                edit.setBackground(Ui.round(Ui.SURFACE2, 11, c));
-                edit.setPadding(Ui.dp(c, 12), Ui.dp(c, 6),
-                        Ui.dp(c, 12), Ui.dp(c, 6));
+                edit.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, c));
+                edit.setPadding(Ui.dp(c, 13), Ui.dp(c, 7),
+                        Ui.dp(c, 13), Ui.dp(c, 7));
                 edit.setClickable(true);
                 row.addView(edit);
 
-                row.setTag(new Object[]{avatar, name, tag, edit});
+                row.setTag(new Object[]{avatar, name, tag, status, edit});
             } else {
                 row = (LinearLayout) convertView;
                 Object[] vs = (Object[]) row.getTag();
                 avatar = (TextView) vs[0];
                 name = (TextView) vs[1];
                 tag = (TextView) vs[2];
-                edit = (TextView) vs[3];
+                status = (TextView) vs[3];
+                edit = (TextView) vs[4];
             }
 
             final Store.Character ch = data.get(position);
             boolean current = ch.id == host.currentCharacterId();
             avatar.setText(Ui.initial(ch.name));
             int tint = Ui.avatarColor(ch.name);
-            avatar.setBackground(Ui.gradCircle(tint, Ui.mix(tint, 0xFFC4B5FD, 0.45f)));
+            avatar.setBackground(Ui.gradCircle(tint, Ui.mix(tint, 0xFFFFFFFF, 0.28f)));
             name.setText(ch.name);
-            tag.setText(ch.tagline.isEmpty() ? "没有签名" : ch.tagline);
+            tag.setText(ch.tagline.isEmpty() ? "没有签名，点编辑补一句" : ch.tagline);
 
             if (current) {
-                row.setBackground(Ui.round(0xFF1B2133, 18, Ui.ACCENT, 1.2f, c));
-                name.setTextColor(Ui.ACCENT);
-                edit.setText("当前");
-                edit.setTextColor(Ui.ACCENT);
-            } else {
-                row.setBackground(Ui.round(Ui.SURFACE, 18, c));
+                row.setBackground(Ui.round(0x1AFFFFFF, 20, 0x667CB2FF, 1f, c));
+                row.setElevation(Ui.dp(c, 3));
                 name.setTextColor(Ui.TEXT);
-                edit.setText("编辑");
-                edit.setTextColor(Ui.MUTED);
+                status.setVisibility(VISIBLE);
+            } else {
+                row.setBackground(Ui.glassCard(20, c));
+                row.setElevation(0);
+                name.setTextColor(Ui.TEXT);
+                status.setVisibility(GONE);
             }
+            edit.setText("编辑");
+            edit.setTextColor(Ui.TEXT_2);
 
             final int pos = position;
             row.setOnClickListener(new OnClickListener() {
@@ -185,7 +206,7 @@ public class CharactersView extends LinearLayout {
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = Ui.dp(c, 8);
+            lp.bottomMargin = Ui.dp(c, 9);
             row.setLayoutParams(lp);
             return row;
         }
@@ -195,11 +216,11 @@ public class CharactersView extends LinearLayout {
     private EditText field(Context c, String hint, String value, boolean multiline) {
         EditText e = new EditText(c);
         e.setHint(hint);
-        e.setHintTextColor(Ui.MUTED);
+        e.setHintTextColor(Ui.FAINT);
         e.setTextColor(Ui.TEXT);
-        e.setTextSize(14);
-        e.setBackground(Ui.round(Ui.SURFACE2, 10, c));
-        e.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        e.setTextSize(13.5f);
+        e.setBackground(Ui.round(0x14FFFFFF, 12, Ui.BORDER_SOFT, 0.8f, c));
+        e.setPadding(Ui.dp(c, 13), Ui.dp(c, 11), Ui.dp(c, 13), Ui.dp(c, 11));
         e.setText(value == null ? "" : value);
         if (multiline) {
             e.setMinLines(4);
@@ -251,7 +272,7 @@ public class CharactersView extends LinearLayout {
         scroll.setFillViewport(true);
         scroll.addView(box);
 
-        AlertDialog.Builder b = new AlertDialog.Builder(c);
+        AlertDialog.Builder b = Ui.dialog(c);
         b.setTitle(creating ? "新建角色" : "编辑角色");
         b.setView(scroll);
         b.setNegativeButton("取消", null);
@@ -263,12 +284,16 @@ public class CharactersView extends LinearLayout {
                 }
             });
         }
-        b.setPositiveButton("保存", new DialogInterface.OnClickListener() {
+        b.setPositiveButton("保存", null);
+        final AlertDialog dialog = b.create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new OnClickListener() {
             @Override
-            public void onClick(DialogInterface d, int w) {
+            public void onClick(View v) {
                 String n = name.getText().toString().trim();
                 if (n.isEmpty()) {
                     host.toast("名字不能为空");
+                    name.requestFocus();
                     return;
                 }
                 Store.Character ch = existing == null ? new Store.Character() : existing;
@@ -284,9 +309,9 @@ public class CharactersView extends LinearLayout {
                 }
                 host.onCharactersChanged();
                 reload();
+                dialog.dismiss();
             }
         });
-        b.show();
     }
 
     private void deleteDialog(final Store.Character ch) {

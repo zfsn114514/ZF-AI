@@ -13,27 +13,38 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.app.AlertDialog;
 
 /** 颜色、尺寸、圆角与基础控件的统一出处，保证四个页面长得像同一个软件。 */
 public final class Ui {
 
-    /** 底：比桌面端再深一档，让紫色上去更亮。 */
-    public static final int BG = 0xFF0F141C;
-    public static final int SURFACE = 0xFF161D28;
-    public static final int SURFACE2 = 0xFF1E2735;
-    public static final int BORDER = 0xFF2A3444;
-    public static final int TEXT = 0xFFF4F1F8;
-    public static final int MUTED = 0xFF9C95AC;
-    public static final int ACCENT = 0xFFA78BFA;
-    public static final int ACCENT_DEEP = 0xFF7C5CE0;
-    public static final int USER_BUBBLE = 0xFF6D4CD1;
-    public static final int DANGER = 0xFFF08B91;
-    public static final int OK = 0xFF6FCF97;
-    public static final int ON_ACCENT = 0xFF12161F;
+    /** 底：和桌面端一致的近黑蓝，不是纯黑，也不是高饱和紫。 */
+    public static final int BG = 0xFF05070B;
+    public static final int BG_2 = 0xFF080C13;
+    public static final int SURFACE = 0xFF0C111A;
+    public static final int SURFACE2 = 0xFF111827;
+    public static final int SURFACE3 = 0xFF172033;
+    public static final int BORDER = 0x1FFFFFFF;
+    public static final int BORDER_SOFT = 0x12FFFFFF;
+    public static final int TEXT = 0xFFEEF1F8;
+    public static final int TEXT_2 = 0xFFC3CAD8;
+    public static final int MUTED = 0xFF8590A5;
+    public static final int FAINT = 0xFF5B6478;
+    public static final int ACCENT = 0xFF7CB2FF;
+    public static final int ACCENT_DEEP = 0xFF4E8CFF;
+    public static final int MINT = 0xFF6EE7C7;
+    public static final int LILAC = 0xFFB28DFF;
+    public static final int PEACH = 0xFFFFB27A;
+    public static final int ROSE = 0xFFFF8FA3;
+    public static final int USER_BUBBLE = 0xFF243453;
+    public static final int DANGER = 0xFFFF8FA3;
+    public static final int OK = 0xFF6EE7C7;
+    public static final int ON_ACCENT = 0xFF07111A;
 
-    /** 品牌渐变，徽标、发送键、自己气泡共用。 */
-    public static final int GRAD_A = 0xFF8B5CF6;
-    public static final int GRAD_B = 0xFFC4B5FD;
+    /** 品牌渐变：薄荷 → 天蓝 → 淡紫，和桌面端极光同一套颜色。 */
+    public static final int GRAD_A = 0xFF6EE7C7;
+    public static final int GRAD_B = 0xFF7CB2FF;
+    public static final int GRAD_C = 0xFFB28DFF;
 
     private Ui() {
     }
@@ -43,6 +54,11 @@ public final class Ui {
     // ------------------------------------------------------------------
     public static int dp(Context c, float v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** 统一的深色玻璃弹窗，避免系统默认白底对话框破坏整体风格 */
+    public static AlertDialog.Builder dialog(Context c) {
+        return new AlertDialog.Builder(c, R.style.ZfDialog);
     }
 
     public static GradientDrawable round(int fill, float radiusDp, Context c) {
@@ -73,6 +89,29 @@ public final class Ui {
         return d;
     }
 
+    /** 三色极光渐变，桌面端的品牌主按钮就是这三段。 */
+    public static GradientDrawable grad3(int a, int b, int c3, float radiusDp, Context c) {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{a, b, c3});
+        d.setCornerRadius(dp(c, radiusDp));
+        return d;
+    }
+
+    /** 玻璃卡片：半透明面板 + 极细白边。 */
+    public static GradientDrawable glassCard(float radiusDp, Context c) {
+        return round(SURFACE, radiusDp, BORDER, 0.8f, c);
+    }
+
+    /** 淡淡的渐变胶囊，给选中态用。 */
+    public static GradientDrawable softPill(float radiusDp, Context c) {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x246EE7C7, 0x1E7CB2FF, 0x22B28DFF});
+        d.setCornerRadius(dp(c, radiusDp));
+        d.setStroke(Math.max(1, dp(c, 0.8f)), BORDER_SOFT);
+        return d;
+    }
+
     public static GradientDrawable gradCircle(int from, int to) {
         GradientDrawable d = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR, new int[]{from, to});
@@ -87,7 +126,7 @@ public final class Ui {
                                           float tl, float tr, float br, float bl, Context c) {
         GradientDrawable d = gradient
                 ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{GRAD_A, 0xFFB49BF5})
+                new int[]{0x407CB2FF, 0x32B28DFF})
                 : new GradientDrawable();
         if (!gradient) d.setColor(fill);
         d.setCornerRadii(new float[]{
@@ -133,12 +172,12 @@ public final class Ui {
         return t;
     }
 
-    /** 主按钮：紫渐变。 */
+    /** 主按钮：薄荷-天蓝-淡紫渐变，深色字。 */
     public static TextView primaryButton(Context c, String label) {
-        TextView t = text(c, label, ON_ACCENT, 14, true);
+        TextView t = text(c, label, ON_ACCENT, 14.5f, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(grad(GRAD_A, GRAD_B, 13, c));
-        t.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13));
+        t.setBackground(grad3(GRAD_A, GRAD_B, GRAD_C, 15, c));
+        t.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
         pressable(t, 0x33FFFFFF);
         return t;
     }
@@ -153,10 +192,10 @@ public final class Ui {
 
     /** 小胶囊标签，用于模型名、版本号这类弱信息。 */
     public static TextView pill(Context c, String label, int fg) {
-        TextView t = text(c, label, fg, 11, false);
+        TextView t = text(c, label, fg, 10.5f, false);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
-        t.setBackground(round(SURFACE2, 99, c));
+        t.setPadding(dp(c, 9), dp(c, 4), dp(c, 9), dp(c, 4));
+        t.setBackground(round(0x0FFFFFFF, 99, BORDER_SOFT, 0.8f, c));
         return t;
     }
 
@@ -189,14 +228,14 @@ public final class Ui {
         return v;
     }
 
-    /** 名字首字头像：渐变圆 + 一个字。 */
+    /** 名字首字头像：浅色渐变圆 + 深色字，贴近桌面端的角色小圆。 */
     public static TextView avatar(Context c, String name, int sizeDp) {
-        TextView t = text(c, initial(name), 0xFFEDE7F6, sizeDp * 0.4f, true);
+        TextView t = text(c, initial(name), ON_ACCENT, sizeDp * 0.4f, true);
         t.setGravity(Gravity.CENTER);
         int s = dp(c, sizeDp);
         t.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         int base = avatarColor(name);
-        t.setBackground(gradCircle(base, mix(base, 0xFFC4B5FD, 0.45f)));
+        t.setBackground(gradCircle(base, mix(base, 0xFFFFFFFF, 0.28f)));
         return t;
     }
 
@@ -268,8 +307,8 @@ public final class Ui {
     /** 由名字稳定地派生一个头像颜色，同一角色每次打开都一样。 */
     public static int avatarColor(String seed) {
         int[] palette = {
-                0xFF7C5CE0, 0xFF8A6BB5, 0xFF4E8C9A, 0xFF9A5E8C,
-                0xFF5A7FC9, 0xFFB25E7A, 0xFF6B8E7A, 0xFF9A7BB5,
+                0xFF6EE7C7, 0xFF7CB2FF, 0xFFB28DFF, 0xFFFFB27A,
+                0xFFFF8FA3, 0xFF8FE3D0, 0xFF9FB8FF, 0xFFFFC48A,
         };
         int h = 0;
         if (seed != null) {

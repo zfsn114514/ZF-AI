@@ -38,6 +38,7 @@ public class WebChatActivity extends Activity {
     private WebView web;
     private ProgressBar bar;
     private TextView title;
+    private TextView subTitle;
     private LinearLayout errorBox;
     private TextView errorText;
     private ValueCallback<Uri[]> pendingFiles;
@@ -52,11 +53,17 @@ public class WebChatActivity extends Activity {
         home = pageUrl(raw, token);
         host = hostOf(home);
 
+        FrameLayout shell = new FrameLayout(this);
+        shell.addView(new AuroraView(this), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(0x00000000);
+        shell.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        root.addView(buildHeader(), Ui.matchWrap());
+        root.addView(buildHeader());
 
         FrameLayout stage = new FrameLayout(this);
         stage.setLayoutParams(new LinearLayout.LayoutParams(
@@ -78,7 +85,7 @@ public class WebChatActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(stage);
 
-        setContentView(root);
+        setContentView(shell);
         setupWeb();
         if (home.isEmpty()) {
             showError("还没填电脑地址", "去「设置 → 连接电脑」填上电脑的局域网地址，比如 " + DEFAULT_PC_URL);
@@ -92,29 +99,44 @@ public class WebChatActivity extends Activity {
     // ------------------------------------------------------------------
     private View buildHeader() {
         LinearLayout header = Ui.row(this);
-        header.setBackgroundColor(Ui.SURFACE);
+        header.setBackground(Ui.round(0xE60C111A, 18, Ui.BORDER, 0.8f, this));
+        header.setElevation(Ui.dp(this, 6));
         header.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Ui.dp(this, 6);
-        header.setPadding(p, p, p, p);
+        header.setPadding(Ui.dp(this, 7), Ui.dp(this, 7),
+                Ui.dp(this, 7), Ui.dp(this, 7));
 
-        LinearLayout back = Ui.iconButton(this, R.drawable.ic_back, Ui.TEXT, 0, 40, 21);
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headerLp.setMargins(Ui.dp(this, 10), Ui.dp(this, 8),
+                Ui.dp(this, 10), Ui.dp(this, 4));
+        header.setLayoutParams(headerLp);
+
+        LinearLayout back = Ui.iconButton(this, R.drawable.ic_back, Ui.TEXT, 0, 38, 20);
+        back.setBackground(Ui.round(0x14FFFFFF, 99, Ui.BORDER_SOFT, 0.8f, this));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        header.addView(back, Ui.matchWrap());
-        title = Ui.text(this, "电脑版", Ui.TEXT, 15, true);
-        title.setSingleLine(true);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.leftMargin = Ui.dp(this, 2);
-        title.setLayoutParams(titleLp);
-        header.addView(title);
+        header.addView(back);
 
-        TextView refresh = Ui.ghostButton(this, "刷新");
-        refresh.setTextColor(Ui.MUTED);
+        LinearLayout titles = Ui.column(this);
+        LinearLayout.LayoutParams titlesLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titlesLp.leftMargin = Ui.dp(this, 10);
+        header.addView(titles, titlesLp);
+
+        title = Ui.text(this, "电脑版", Ui.TEXT, 16, true);
+        title.setSingleLine(true);
+        titles.addView(title);
+        subTitle = Ui.text(this, host.isEmpty() ? "未连接" : host, Ui.FAINT, 10.5f, false);
+        subTitle.setSingleLine(true);
+        subTitle.setPadding(0, Ui.dp(this, 2), 0, 0);
+        titles.addView(subTitle);
+
+        LinearLayout refresh = Ui.iconButton(this, R.drawable.ic_refresh, Ui.TEXT_2, 0, 36, 18);
+        refresh.setBackground(Ui.round(0x14FFFFFF, 99, Ui.BORDER_SOFT, 0.8f, this));
         refresh.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -126,10 +148,14 @@ public class WebChatActivity extends Activity {
                 web.loadUrl(home);
             }
         });
-        header.addView(refresh, Ui.matchWrap());
+        header.addView(refresh);
 
-        TextView open = Ui.ghostButton(this, "浏览器");
-        open.setTextColor(Ui.MUTED);
+        LinearLayout open = Ui.iconButton(this, R.drawable.ic_open, Ui.TEXT_2, 0, 36, 18);
+        open.setBackground(Ui.round(0x14FFFFFF, 99, Ui.BORDER_SOFT, 0.8f, this));
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 36), Ui.dp(this, 36));
+        openLp.leftMargin = Ui.dp(this, 6);
+        open.setLayoutParams(openLp);
         open.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -143,7 +169,7 @@ public class WebChatActivity extends Activity {
                 }
             }
         });
-        header.addView(open, Ui.matchWrap());
+        header.addView(open);
 
         return header;
     }
@@ -152,28 +178,40 @@ public class WebChatActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setBackgroundColor(Ui.BG);
-        box.setPadding(Ui.dp(this, 32), Ui.dp(this, 32), Ui.dp(this, 32), Ui.dp(this, 32));
+        box.setBackgroundColor(0x00000000);
+        box.setPadding(Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24), Ui.dp(this, 24));
         box.setVisibility(View.GONE);
 
-        TextView icon = Ui.text(this, "⚠", Ui.ACCENT, 34, false);
-        icon.setGravity(Gravity.CENTER);
-        box.addView(icon, Ui.matchWrap());
+        LinearLayout card = Ui.column(this);
+        card.setBackground(Ui.glassCard(24, this));
+        card.setElevation(Ui.dp(this, 8));
+        card.setPadding(Ui.dp(this, 24), Ui.dp(this, 26),
+                Ui.dp(this, 24), Ui.dp(this, 24));
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.addView(card, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView head = Ui.text(this, "连不上电脑", Ui.TEXT, 16, true);
+        LinearLayout badge = new LinearLayout(this);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.grad3(0x556EE7C7, 0x557CB2FF, 0x55B28DFF, 99, this));
+        badge.addView(Ui.icon(this, R.drawable.ic_pc, Ui.TEXT, 26));
+        card.addView(badge, new LinearLayout.LayoutParams(
+                Ui.dp(this, 64), Ui.dp(this, 64)));
+
+        TextView head = Ui.text(this, "连不上电脑", Ui.TEXT, 17, true);
         head.setGravity(Gravity.CENTER);
-        head.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
-        box.addView(head, Ui.matchWrap());
+        head.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
+        card.addView(head, Ui.matchWrap());
 
         errorText = Ui.text(this, "", Ui.MUTED, 12, false);
         errorText.setGravity(Gravity.CENTER);
-        errorText.setLineSpacing(Ui.dp(this, 3), 1f);
-        box.addView(errorText, Ui.matchWrap());
+        errorText.setLineSpacing(Ui.dp(this, 4), 1f);
+        card.addView(errorText, Ui.matchWrap());
 
-        TextView retry = Ui.button(this, "重试", Ui.ACCENT, Ui.ON_ACCENT, 12);
+        TextView retry = Ui.primaryButton(this, "重新连接");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                Ui.dp(this, 132), ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 18);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 20);
         retry.setLayoutParams(lp);
         retry.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -184,7 +222,7 @@ public class WebChatActivity extends Activity {
                 }
             }
         });
-        box.addView(retry);
+        card.addView(retry);
         return box;
     }
 

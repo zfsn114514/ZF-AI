@@ -84,32 +84,45 @@ public class ChatView extends LinearLayout {
         super(context);
         this.host = host;
         setOrientation(VERTICAL);
-        setBackgroundColor(Ui.BG);
+        setBackgroundColor(0x00000000);
 
         // ---- 顶栏 ----
         LinearLayout header = Ui.row(context);
-        header.setPadding(Ui.dp(context, 14), Ui.dp(context, 12),
-                Ui.dp(context, 8), Ui.dp(context, 10));
-        header.setBackgroundColor(Ui.BG);
+        header.setPadding(Ui.dp(context, 16), Ui.dp(context, 11),
+                Ui.dp(context, 12), Ui.dp(context, 7));
+        header.setBackgroundColor(0x00000000);
 
-        avatar = Ui.avatar(context, "ZF", 38);
-        header.addView(avatar, Ui.lp(Ui.dp(context, 38), Ui.dp(context, 38)));
+        FrameLayout avatarWrap = new FrameLayout(context);
+        avatar = Ui.avatar(context, "ZF", 40);
+        FrameLayout.LayoutParams avLp = new FrameLayout.LayoutParams(
+                Ui.dp(context, 40), Ui.dp(context, 40));
+        avLp.gravity = Gravity.CENTER;
+        avatarWrap.addView(avatar, avLp);
+        View online = new View(context);
+        online.setBackground(Ui.round(Ui.OK, 99, Ui.BG, 2, context));
+        FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(
+                Ui.dp(context, 10), Ui.dp(context, 10));
+        dotLp.gravity = Gravity.BOTTOM | Gravity.END;
+        avatarWrap.addView(online, dotLp);
+        header.addView(avatarWrap, new LinearLayout.LayoutParams(
+                Ui.dp(context, 44), Ui.dp(context, 44)));
 
         LinearLayout titleBox = Ui.column(context);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.leftMargin = Ui.dp(context, 11);
+        titleLp.leftMargin = Ui.dp(context, 12);
         titleBox.setLayoutParams(titleLp);
-        nameView = Ui.text(context, "ZF", Ui.TEXT, 17, true);
-        subView = Ui.text(context, "", Ui.MUTED, 11, false);
+        nameView = Ui.text(context, "ZF", Ui.TEXT, 18, true);
+        subView = Ui.text(context, "", Ui.MUTED, 11.5f, false);
         subView.setSingleLine(true);
+        subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(nameView);
         titleBox.addView(subView, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 2, context));
+                ViewGroup.LayoutParams.WRAP_CONTENT, 3, context));
         header.addView(titleBox);
 
         LinearLayout menu = Ui.iconButton(context, R.drawable.ic_more, Ui.MUTED,
-                Ui.SURFACE2, 34, 16);
+                0x14FFFFFF, 36, 17);
         menu.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -123,8 +136,8 @@ public class ChatView extends LinearLayout {
         header.setLayoutParams(headerLp);
         addView(header);
 
-        hintBar = Ui.text(context, "还没配置模型 · 点这里填入接口和 Key", 0xFF3A2A12, 12, true);
-        hintBar.setBackground(Ui.round(0xFFE7B96A, 12, context));
+        hintBar = Ui.text(context, "还没配置模型 · 点这里填入接口和 Key", 0xFFFFD8B0, 11.5f, true);
+        hintBar.setBackground(Ui.round(0x18FFB27A, 13, 0x44FFB27A, 0.8f, context));
         hintBar.setPadding(Ui.dp(context, 14), Ui.dp(context, 9),
                 Ui.dp(context, 14), Ui.dp(context, 9));
         hintBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -137,7 +150,7 @@ public class ChatView extends LinearLayout {
         });
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.setMargins(Ui.dp(context, 14), 0, Ui.dp(context, 14), Ui.dp(context, 8));
+        hintLp.setMargins(Ui.dp(context, 16), 0, Ui.dp(context, 16), Ui.dp(context, 6));
         hintBar.setLayoutParams(hintLp);
         hintBar.setVisibility(GONE);
         addView(hintBar);
@@ -148,12 +161,12 @@ public class ChatView extends LinearLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         list = new ListView(context);
-        list.setBackgroundColor(Ui.BG);
+        list.setBackgroundColor(0x00000000);
         list.setDivider(null);
         list.setDividerHeight(0);
         list.setVerticalScrollBarEnabled(false);
-        list.setPadding(Ui.dp(context, 12), Ui.dp(context, 6),
-                Ui.dp(context, 12), Ui.dp(context, 8));
+        list.setPadding(Ui.dp(context, 14), Ui.dp(context, 8),
+                Ui.dp(context, 14), Ui.dp(context, 10));
         list.setClipToPadding(false);
         list.setAdapter(adapter);
         stage.addView(list, Ui.matchMatch());
@@ -165,17 +178,38 @@ public class ChatView extends LinearLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         emptyView.setLayoutParams(emptyLp);
 
-        TextView badge = Ui.text(context, "Z", 0xFFF6F2FF, 34, true);
+        TextView badge = Ui.text(context, "Z", 0xFF07111A, 34, true);
         badge.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
-                Ui.dp(context, 74), Ui.dp(context, 74));
-        badge.setLayoutParams(badgeLp);
-        badge.setBackground(Ui.grad(Ui.GRAD_A, Ui.GRAD_B, 26, context));
-        emptyView.addView(badge);
+        FrameLayout orb = new FrameLayout(context);
+        LinearLayout.LayoutParams orbLp = new LinearLayout.LayoutParams(
+                Ui.dp(context, 118), Ui.dp(context, 118));
+        orb.setLayoutParams(orbLp);
 
-        TextView emptyTitle = Ui.text(context, "ZF AI", Ui.TEXT, 19, true);
+        View halo = new View(context);
+        halo.setBackground(Ui.gradCircle(0x3A6EE7C7, 0x2AB28DFF));
+        FrameLayout.LayoutParams haloLp = new FrameLayout.LayoutParams(
+                Ui.dp(context, 118), Ui.dp(context, 118));
+        haloLp.gravity = Gravity.CENTER;
+        orb.addView(halo, haloLp);
+
+        View ring = new View(context);
+        ring.setBackground(Ui.round(0x00000000, 99, 0x2EFFFFFF, 0.8f, context));
+        FrameLayout.LayoutParams ringLp = new FrameLayout.LayoutParams(
+                Ui.dp(context, 94), Ui.dp(context, 94));
+        ringLp.gravity = Gravity.CENTER;
+        orb.addView(ring, ringLp);
+
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
+                Ui.dp(context, 76), Ui.dp(context, 76));
+        badgeLp.gravity = Gravity.CENTER;
+        badge.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_C));
+        badge.setElevation(Ui.dp(context, 6));
+        orb.addView(badge, badgeLp);
+        emptyView.addView(orb);
+
+        TextView emptyTitle = Ui.text(context, "ZF AI", Ui.TEXT, 20, true);
         emptyTitle.setGravity(Gravity.CENTER);
-        emptyTitle.setPadding(0, Ui.dp(context, 16), 0, 0);
+        emptyTitle.setPadding(0, Ui.dp(context, 18), 0, 0);
         emptyView.addView(emptyTitle);
 
         emptyText = Ui.text(context, "", Ui.MUTED, 13, false);
@@ -184,6 +218,12 @@ public class ChatView extends LinearLayout {
                 Ui.dp(context, 40), 0);
         emptyText.setLineSpacing(Ui.dp(context, 3), 1f);
         emptyView.addView(emptyText);
+
+        TextView emptyTag = Ui.pill(context, "本机直连 · 数据只在这台手机", Ui.FAINT);
+        LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tagLp.topMargin = Ui.dp(context, 14);
+        emptyView.addView(emptyTag, tagLp);
 
         stage.addView(emptyView, Ui.matchMatch());
 
@@ -195,7 +235,8 @@ public class ChatView extends LinearLayout {
 
         // ---- 输入区 ----
         LinearLayout card = Ui.column(context);
-        card.setBackground(Ui.round(Ui.SURFACE, 24, Ui.BORDER, 1, context));
+        card.setBackground(Ui.round(0xE60C111A, 22, Ui.BORDER, 0.8f, context));
+        card.setElevation(Ui.dp(context, 10));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.setMargins(Ui.dp(context, 12), 0, Ui.dp(context, 12), Ui.dp(context, 10));
@@ -205,7 +246,7 @@ public class ChatView extends LinearLayout {
 
         input = new EditText(context);
         input.setHint("说点什么…");
-        input.setHintTextColor(Ui.MUTED);
+        input.setHintTextColor(Ui.FAINT);
         input.setTextColor(Ui.TEXT);
         input.setTextSize(15);
         input.setBackgroundColor(0x00000000);
@@ -220,7 +261,7 @@ public class ChatView extends LinearLayout {
         tools.setPadding(0, 0, 0, 0);
 
         LinearLayout mic = Ui.iconButton(context, R.drawable.ic_mic, Ui.MUTED,
-                Ui.SURFACE2, 36, 18);
+                0x14FFFFFF, 36, 18);
         mic.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -238,7 +279,7 @@ public class ChatView extends LinearLayout {
         tools.addView(mic);
 
         LinearLayout read = Ui.iconButton(context, R.drawable.ic_speaker, Ui.MUTED,
-                Ui.SURFACE2, 36, 18);
+                0x14FFFFFF, 36, 18);
         LinearLayout.LayoutParams readLp = new LinearLayout.LayoutParams(
                 Ui.dp(context, 36), Ui.dp(context, 36));
         readLp.leftMargin = Ui.dp(context, 8);
@@ -254,7 +295,8 @@ public class ChatView extends LinearLayout {
         tools.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
 
         sendBtn = new FrameLayout(context);
-        sendBtn.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_B));
+        sendBtn.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_C));
+        sendBtn.setElevation(Ui.dp(context, 5));
         sendBtn.setClickable(true);
         sendIcon = Ui.icon(context, R.drawable.ic_send, Ui.ON_ACCENT, 20);
         FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
@@ -273,7 +315,7 @@ public class ChatView extends LinearLayout {
         });
         Ui.pressable(sendBtn, 0x33FFFFFF);
         tools.addView(sendBtn, new LinearLayout.LayoutParams(
-                Ui.dp(context, 44), Ui.dp(context, 44)));
+                Ui.dp(context, 46), Ui.dp(context, 46)));
 
         card.addView(tools, Ui.matchWrap());
         addView(card);
@@ -316,9 +358,10 @@ public class ChatView extends LinearLayout {
         nameView.setText(character.name);
         subView.setText(TextUtils.isEmpty(character.tagline)
                 ? ZfApp.config().model : character.tagline);
+        input.setHint("和 " + character.name + " 说点什么…");
         avatar.setText(Ui.initial(character.name));
         int tint = Ui.avatarColor(character.name);
-        avatar.setBackground(Ui.gradCircle(tint, Ui.mix(tint, 0xFFC4B5FD, 0.4f)));
+        avatar.setBackground(Ui.gradCircle(tint, Ui.mix(tint, 0xFFFFFFFF, 0.28f)));
 
         data.clear();
         data.addAll(ZfApp.store.messages(character.id, 200));
@@ -467,7 +510,7 @@ public class ChatView extends LinearLayout {
         } else {
             sendIcon.setImageResource(R.drawable.ic_send);
             sendIcon.setColorFilter(Ui.ON_ACCENT);
-            sendBtn.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_B));
+            sendBtn.setBackground(Ui.gradCircle(Ui.GRAD_A, Ui.GRAD_C));
         }
     }
 
@@ -548,7 +591,7 @@ public class ChatView extends LinearLayout {
     // ------------------------------------------------------------------
     private void openMenu() {
         final String[] items = {"打开电脑版（网页）", "清空这段对话", "换个角色", "模型设置", "关于"};
-        new AlertDialog.Builder(getContext())
+        Ui.dialog(getContext())
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -570,9 +613,9 @@ public class ChatView extends LinearLayout {
                         } else if (which == 3) {
                             host.goSettings();
                         } else {
-                            new AlertDialog.Builder(getContext())
+                            Ui.dialog(getContext())
                                     .setTitle("ZF AI  安卓版")
-                                    .setMessage("版本 2.1.0\n\n两种用法：\n"
+                                    .setMessage("版本 " + UpdateChecker.currentVersion(getContext()) + "\n\n两种用法：\n"
                                             + "· 直连模型：聊天记录、角色、记忆存在这台手机里，模型走你自己填的接口。\n"
                                             + "· 电脑版：打开桌面端自带的网页聊天，角色和历史都在电脑上。\n\n"
                                             + "两种数据互不同步。")
@@ -626,29 +669,32 @@ public class ChatView extends LinearLayout {
             LinearLayout row = (LinearLayout) convertView;
             if (row == null) {
                 row = Ui.row(c);
-                row.setPadding(Ui.dp(c, 14), Ui.dp(c, 5), Ui.dp(c, 14), Ui.dp(c, 5));
+                row.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6));
                 row.setLayoutParams(new android.widget.AbsListView.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 h = new Holder();
                 if (!mine) {
-                    h.avatar = Ui.text(c, "Z", 0xFFEDE7F6, 13, true);
+                    h.avatar = Ui.text(c, "Z", Ui.ON_ACCENT, 13, true);
                     h.avatar.setGravity(Gravity.CENTER);
-                    h.avatar.setBackground(Ui.gradCircle(Ui.avatarColor("ZF"),
-                            Ui.mix(Ui.avatarColor("ZF"), 0xFFC4B5FD, 0.4f)));
+                    int tint = Ui.avatarColor("ZF");
+                    h.avatar.setBackground(Ui.gradCircle(tint,
+                            Ui.mix(tint, 0xFFFFFFFF, 0.28f)));
                     LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(
-                            Ui.dp(c, 28), Ui.dp(c, 28));
-                    aLp.rightMargin = Ui.dp(c, 8);
+                            Ui.dp(c, 30), Ui.dp(c, 30));
+                    aLp.rightMargin = Ui.dp(c, 9);
+                    aLp.bottomMargin = Ui.dp(c, 2);
+                    aLp.topMargin = Ui.dp(c, 2);
                     row.addView(h.avatar, aLp);
                 }
 
                 h.bubble = Ui.column(c);
-                h.bubble.setPadding(Ui.dp(c, 13), Ui.dp(c, 8),
-                        Ui.dp(c, 13), Ui.dp(c, 10));
-                h.meta = Ui.text(c, "", Ui.MUTED, 10, false);
+                h.bubble.setPadding(Ui.dp(c, 14), Ui.dp(c, 9),
+                        Ui.dp(c, 14), Ui.dp(c, 11));
+                h.meta = Ui.text(c, "", Ui.FAINT, 9.5f, false);
                 h.body = Ui.text(c, "", Ui.TEXT, 15, false);
                 h.body.setLineSpacing(Ui.dp(c, 4), 1f);
-                h.body.setPadding(0, Ui.dp(c, 3), 0, 0);
+                h.body.setPadding(0, Ui.dp(c, 4), 0, 0);
                 h.bubble.addView(h.meta);
                 h.bubble.addView(h.body);
                 row.addView(h.bubble);
@@ -664,32 +710,33 @@ public class ChatView extends LinearLayout {
                 String who = character == null ? "Z" : character.name;
                 h.avatar.setText(Ui.initial(who));
                 int base = Ui.avatarColor(who);
-                h.avatar.setBackground(Ui.gradCircle(base, Ui.mix(base, 0xFFC4B5FD, 0.4f)));
+                h.avatar.setBackground(Ui.gradCircle(base,
+                        Ui.mix(base, 0xFFFFFFFF, 0.28f)));
             }
 
-            int maxW = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f)
-                    - (mine ? 0 : Ui.dp(c, 36));
+            int maxW = (int) (getResources().getDisplayMetrics().widthPixels * 0.80f)
+                    - (mine ? 0 : Ui.dp(c, 40));
             h.body.setMaxWidth(maxW);
             h.meta.setMaxWidth(maxW);
 
             if (m.error) {
-                h.bubble.setBackground(Ui.bubble(0xFF2E1B22, 0xFF6B3B46, false,
-                        16, 16, 16, 5, c));
-                h.body.setTextColor(0xFFFFD6D6);
+                h.bubble.setBackground(Ui.bubble(0x1FFF8FA3, 0x44FF8FA3, false,
+                        18, 18, 18, 6, c));
+                h.body.setTextColor(0xFFFFC9D1);
             } else if (mine) {
-                h.bubble.setBackground(Ui.bubble(0, 0, true, 16, 16, 5, 16, c));
-                h.body.setTextColor(0xFFFFFFFF);
+                h.bubble.setBackground(Ui.bubble(0, 0x4D7CB2FF, true, 18, 18, 6, 18, c));
+                h.body.setTextColor(0xFFEAF1FF);
             } else {
-                h.bubble.setBackground(Ui.bubble(Ui.SURFACE, Ui.BORDER, false,
-                        16, 16, 16, 5, c));
+                h.bubble.setBackground(Ui.bubble(0xCC0C111A, Ui.BORDER, false,
+                        18, 18, 18, 6, c));
                 h.body.setTextColor(Ui.TEXT);
             }
 
             String who = mine ? "你" : (character == null ? "AI" : character.name);
             String time = clock.format(new Date(m.createdAt));
-            h.meta.setText(who + " · " + time);
+            h.meta.setText(who + "  " + time);
             h.meta.setGravity(mine ? Gravity.END : Gravity.START);
-            h.meta.setTextColor(mine ? 0xCCFFFFFF : Ui.MUTED);
+            h.meta.setTextColor(mine ? 0xB3EAF1FF : Ui.FAINT);
 
             String text = m.content == null ? "" : m.content;
             boolean streaming = generating && streamMsg != null && m.id == streamMsg.id;
@@ -718,7 +765,7 @@ public class ChatView extends LinearLayout {
 
     private void messageMenu(final Store.Message m) {
         final String[] items = {"复制", "朗读", "删除这条"};
-        new AlertDialog.Builder(getContext())
+        Ui.dialog(getContext())
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {

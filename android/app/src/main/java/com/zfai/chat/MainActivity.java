@@ -36,7 +36,7 @@ public class MainActivity extends Activity implements ChatView.Host {
     private SettingsView settingsView;
 
     private final ArrayList<TextView> tabLabels = new ArrayList<>();
-    private final ArrayList<View> tabBars = new ArrayList<>();
+    private final ArrayList<LinearLayout> tabBoxes = new ArrayList<>();
     private final ArrayList<android.widget.ImageView> tabIcons = new ArrayList<>();
     private VoiceResult pendingVoice;
 
@@ -48,11 +48,19 @@ public class MainActivity extends Activity implements ChatView.Host {
 
         ensureCharacter();
 
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Ui.BG);
+        frame.addView(new AuroraView(this), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         LinearLayout root = Ui.column(this);
-        root.setBackgroundColor(Ui.BG);
-        setContentView(root);
+        root.setBackgroundColor(0x00000000);
+        frame.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
 
         content = new FrameLayout(this);
+        content.setBackgroundColor(0x00000000);
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -92,10 +100,17 @@ public class MainActivity extends Activity implements ChatView.Host {
     }
 
     private View buildTabs() {
+        FrameLayout dock = new FrameLayout(this);
+        dock.setBackgroundColor(0x00000000);
+        dock.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), Ui.dp(this, 10));
+
         LinearLayout bar = Ui.row(this);
-        bar.setBackgroundColor(Ui.SURFACE);
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+        bar.setBackground(Ui.round(0xE60C111A, 24, Ui.BORDER, 0.8f, this));
+        bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        bar.setElevation(Ui.dp(this, 12));
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 64));
+        barLp.gravity = Gravity.BOTTOM;
         bar.setLayoutParams(barLp);
 
         final int[] icons = {R.drawable.ic_chat, R.drawable.ic_users,
@@ -105,6 +120,7 @@ public class MainActivity extends Activity implements ChatView.Host {
             final int index = i;
             LinearLayout tab = Ui.column(this);
             tab.setGravity(Gravity.CENTER);
+            tab.setBackground(i == 0 ? Ui.softPill(18, this) : null);
             tab.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -112,34 +128,29 @@ public class MainActivity extends Activity implements ChatView.Host {
                 }
             });
 
-            View indicator = new View(this);
-            indicator.setBackground(Ui.round(Ui.ACCENT, 2, this));
-            indicator.setLayoutParams(new LinearLayout.LayoutParams(
-                    Ui.dp(this, 16), Ui.dp(this, 3)));
-            indicator.setVisibility(i == 0 ? View.VISIBLE : View.INVISIBLE);
-            tab.addView(indicator);
-
             android.widget.ImageView icon = Ui.icon(this, icons[i],
-                    i == 0 ? Ui.ACCENT : Ui.MUTED, 21);
+                    i == 0 ? Ui.TEXT : Ui.MUTED, 20);
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                    Ui.dp(this, 21), Ui.dp(this, 21));
-            iconLp.topMargin = Ui.dp(this, 3);
-            icon.setLayoutParams(iconLp);
-            tab.addView(icon);
+                    Ui.dp(this, 20), Ui.dp(this, 20));
+            tab.addView(icon, iconLp);
 
-            TextView label = Ui.text(this, names[i], i == 0 ? Ui.ACCENT : Ui.MUTED, 11, false);
+            TextView label = Ui.text(this, names[i], i == 0 ? Ui.TEXT : Ui.MUTED, 10.5f, false);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, Ui.dp(this, 3), 0, 0);
+            label.setPadding(0, Ui.dp(this, 4), 0, 0);
             tab.addView(label);
 
             tabLabels.add(label);
-            tabBars.add(indicator);
+            tabBoxes.add(tab);
             tabIcons.add(icon);
-            Ui.pressable(tab, 0x22FFFFFF);
-            bar.addView(tab, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            Ui.pressable(tab, 0x1AFFFFFF);
+            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            tabLp.setMargins(Ui.dp(this, 2), Ui.dp(this, 3),
+                    Ui.dp(this, 2), Ui.dp(this, 3));
+            bar.addView(tab, tabLp);
         }
-        return bar;
+        dock.addView(bar);
+        return dock;
     }
 
     private void select(int index) {
@@ -150,13 +161,13 @@ public class MainActivity extends Activity implements ChatView.Host {
         settingsView.setVisibility(index == 3 ? View.VISIBLE : View.GONE);
         for (int i = 0; i < tabLabels.size(); i++) {
             boolean on = i == index;
-            tabLabels.get(i).setTextColor(on ? Ui.ACCENT : Ui.MUTED);
+            tabLabels.get(i).setTextColor(on ? Ui.TEXT : Ui.MUTED);
             tabLabels.get(i).setTypeface(null, on
                     ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
             if (i < tabIcons.size()) {
-                tabIcons.get(i).setColorFilter(on ? Ui.ACCENT : Ui.MUTED);
+                tabIcons.get(i).setColorFilter(on ? Ui.TEXT : Ui.MUTED);
             }
-            tabBars.get(i).setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+            tabBoxes.get(i).setBackground(on ? Ui.softPill(18, this) : null);
         }
         if (index == 0) chatView.onShown();
         if (index == 1) charactersView.reload();
@@ -269,7 +280,7 @@ public class MainActivity extends Activity implements ChatView.Host {
 
     @Override
     public void confirm(String title, String message, final Runnable onYes) {
-        new AlertDialog.Builder(this)
+        Ui.dialog(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setNegativeButton("取消", null)

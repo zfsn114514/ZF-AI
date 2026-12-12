@@ -1,4 +1,4 @@
-"""生成 ZF AI 安卓图标（紫渐变圆角方块 + 白色 Z）。"""
+"""生成 ZF AI 安卓图标（薄荷-天蓝-淡紫极光渐变圆角方块 + 深色 Z）。"""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -8,21 +8,33 @@ SIZE = 1024
 PAD = 0.06
 RADIUS = 0.225
 
-TOP = (139, 111, 240)
-BOTTOM = (196, 169, 255)
+# 与 Ui.java / 桌面端同一套极光色
+STOPS = [(110, 231, 199), (124, 178, 255), (178, 141, 255)]
 DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
 
+def _mix(a, b, t: float):
+    return (
+        round(a[0] + (b[0] - a[0]) * t),
+        round(a[1] + (b[1] - a[1]) * t),
+        round(a[2] + (b[2] - a[2]) * t),
+    )
+
+
 def gradient(size: int) -> Image.Image:
-    img = Image.new("RGB", (1, size))
+    """左上薄荷 → 中间天蓝 → 右下淡紫的对角渐变。"""
+    img = Image.new("RGB", (size, size))
     px = img.load()
+    last = max(1, 2 * (size - 1))
     for y in range(size):
-        t = y / max(1, size - 1)
-        r = round(TOP[0] + (BOTTOM[0] - TOP[0]) * t)
-        g = round(TOP[1] + (BOTTOM[1] - TOP[1]) * t)
-        b = round(TOP[2] + (BOTTOM[2] - TOP[2]) * t)
-        px[0, y] = (r, g, b)
-    return img.resize((size, size))
+        for x in range(size):
+            t = (x + y) / last
+            if t <= 0.5:
+                color = _mix(STOPS[0], STOPS[1], t / 0.5)
+            else:
+                color = _mix(STOPS[1], STOPS[2], (t - 0.5) / 0.5)
+            px[x, y] = color
+    return img
 
 
 def make_icon(size: int) -> Image.Image:
@@ -39,12 +51,13 @@ def make_icon(size: int) -> Image.Image:
     font = None
     for candidate in ("C:/Windows/Fonts/msyhbd.ttc", "C:/Windows/Fonts/arialbd.ttf"):
         try:
-            font = ImageFont.truetype(candidate, int(size * 0.60))
+            font = ImageFont.truetype(candidate, int(size * 0.58))
             break
         except OSError:
             continue
     draw = ImageDraw.Draw(canvas)
     text = "Z"
+    ink = (5, 7, 11, 255)
     if font is not None:
         bbox = draw.textbbox((0, 0), text, font=font)
         tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
@@ -52,11 +65,11 @@ def make_icon(size: int) -> Image.Image:
             ((size - tw) / 2 - bbox[0], (size - th) / 2 - bbox[1]),
             text,
             font=font,
-            fill=(255, 255, 255, 255),
+            fill=ink,
         )
     else:
         draw.rectangle(
-            [size * 0.3, size * 0.3, size * 0.7, size * 0.7], fill=(255, 255, 255, 255)
+            [size * 0.3, size * 0.3, size * 0.7, size * 0.7], fill=ink
         )
     return canvas
 
